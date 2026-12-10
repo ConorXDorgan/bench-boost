@@ -18,13 +18,17 @@ interface Props {
   hint?: string;
 }
 
+/**
+ * Brand loader: an animated chevron with a status line. Without a `label`
+ * it cycles through the AI steps and shows them as a progress list.
+ */
 export default function AccentureLogoLoader({ label, hint }: Props) {
   const [idx, setIdx] = useState(0);
 
   useEffect(() => {
     if (label) return;
     const interval = window.setInterval(() => {
-      setIdx((i) => (i + 1) % STATUS_MESSAGES.length);
+      setIdx((i) => Math.min(i + 1, STATUS_MESSAGES.length - 1));
     }, 2400);
     return () => window.clearInterval(interval);
   }, [label]);
@@ -33,54 +37,54 @@ export default function AccentureLogoLoader({ label, hint }: Props) {
 
   return (
     <div
-      className="flex flex-col items-center justify-center gap-6 py-8 text-center"
+      className="flex flex-col items-center justify-center gap-5 px-6 py-10 text-center"
       role="status"
       aria-live="polite"
     >
-      {/* Three layered chevron strokes that draw in then sweep off, leaving a comet trail */}
-      <div className="acn-logo-pulse relative h-28 w-28">
+      <div className="acn-logo-pulse relative h-16 w-16">
         <ChevronStroke className="acn-logo-stroke" />
         <ChevronStroke className="acn-logo-stroke acn-logo-stroke-2" opacity={0.5} />
         <ChevronStroke className="acn-logo-stroke acn-logo-stroke-3" opacity={0.22} />
       </div>
 
-      {/* Brand wordmark + animated brand underline */}
-      <div className="flex flex-col items-center">
-        <span className="acn-logo-wordmark text-2xl font-semibold tracking-[-0.02em] text-black">
-          accenture
-          <span className="text-[color:var(--acn-purple)]">.</span>
-        </span>
-        <span className="mt-1.5 block h-[2px] w-28 origin-left rounded-full bg-[color:var(--acn-purple)] acn-logo-underline" />
-      </div>
-
-      {/* Cycling status copy */}
-      <div className="min-h-[2.5rem] max-w-sm">
+      <div className="min-h-[2.75rem] max-w-sm">
         <p
           key={message}
-          className="acn-status-swap inline-flex items-center gap-1 text-sm font-medium text-black"
+          className="acn-status-swap inline-flex items-center gap-1 text-sm font-medium text-[color:var(--acn-ink)]"
         >
           {message}
-          <span className="ml-0.5 inline-flex items-center gap-0.5">
+          <span className="ml-0.5 inline-flex items-center gap-0.5" aria-hidden="true">
             <span className="acn-logo-dot inline-block h-1 w-1 rounded-full bg-[color:var(--acn-purple)]" />
             <span className="acn-logo-dot acn-logo-dot-2 inline-block h-1 w-1 rounded-full bg-[color:var(--acn-purple)]" />
             <span className="acn-logo-dot acn-logo-dot-3 inline-block h-1 w-1 rounded-full bg-[color:var(--acn-purple)]" />
           </span>
         </p>
-        <p className="mt-1.5 text-xs text-neutral-500">
-          {hint ?? "The AI is analysing the bench — typically takes 10–20 seconds."}
+        <p className="mt-1.5 text-xs text-[color:var(--acn-muted)]">
+          {hint ?? "Usually takes 10–20 seconds."}
         </p>
       </div>
+
+      {!label && (
+        <ol className="flex items-center gap-1.5" aria-hidden="true">
+          {STATUS_MESSAGES.map((m, i) => (
+            <li
+              key={m}
+              className={`h-1 rounded-full transition-all duration-500 ${
+                i < idx
+                  ? "w-4 bg-[color:var(--acn-purple)]"
+                  : i === idx
+                    ? "w-8 bg-[color:var(--acn-purple)]"
+                    : "w-4 bg-[color:var(--acn-line-strong)]"
+              }`}
+            />
+          ))}
+        </ol>
+      )}
     </div>
   );
 }
 
-function ChevronStroke({
-  className,
-  opacity = 1,
-}: {
-  className: string;
-  opacity?: number;
-}) {
+function ChevronStroke({ className, opacity = 1 }: { className: string; opacity?: number }) {
   return (
     <svg
       viewBox="0 0 100 100"
@@ -91,7 +95,7 @@ function ChevronStroke({
       <path
         d="M 28 18 L 78 50 L 28 82"
         stroke="currentColor"
-        strokeWidth="10"
+        strokeWidth="11"
         strokeLinecap="round"
         strokeLinejoin="round"
         fill="none"

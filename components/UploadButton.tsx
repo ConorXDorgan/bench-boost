@@ -2,6 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { AlertCircle, CheckCircle2, Upload } from "lucide-react";
 import Spinner from "@/components/Spinner";
 
 interface UploadResult {
@@ -42,12 +43,12 @@ export default function UploadButton() {
   }
 
   return (
-    <div className="flex flex-col items-end gap-1.5">
+    <div className="relative">
       <button
         type="button"
         disabled={pending}
         onClick={() => inputRef.current?.click()}
-        className="group inline-flex items-center gap-2 rounded-full bg-black px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-[color:var(--acn-purple)] disabled:opacity-60"
+        className="acn-btn acn-btn-dark"
       >
         {pending ? (
           <>
@@ -56,10 +57,8 @@ export default function UploadButton() {
           </>
         ) : (
           <>
+            <Upload size={15} aria-hidden="true" />
             Upload new file
-            <span className="text-[color:var(--acn-purple)] transition group-hover:translate-x-0.5 group-hover:text-white">
-              ›
-            </span>
           </>
         )}
       </button>
@@ -70,21 +69,46 @@ export default function UploadButton() {
         onChange={onChange}
         className="hidden"
       />
-      {feedback?.ok && (
-        <p className="text-xs text-[color:var(--acn-success)]">
-          Loaded {feedback.resourceCount} resources (snapshot {feedback.snapshotDate}).
-        </p>
-      )}
-      {feedback?.error && (
-        <p className="max-w-xs text-right text-xs text-rose-700">
-          {feedback.error}
-          {feedback.missingColumns && feedback.missingColumns.length > 0 && (
-            <span className="block text-[10px] text-rose-600/80">
-              Missing: {feedback.missingColumns.slice(0, 5).join(", ")}
-              {feedback.missingColumns.length > 5 ? "…" : ""}
-            </span>
+      {(feedback?.ok || feedback?.error) && (
+        <div
+          role={feedback.ok ? "status" : "alert"}
+          className={`absolute right-0 top-full z-10 mt-2 flex w-72 items-start gap-2 rounded-lg border bg-white p-3 text-xs shadow-[var(--acn-shadow-md)] ${
+            feedback.ok
+              ? "border-[color:var(--acn-success)]/40 text-[color:var(--acn-success-ink)]"
+              : "border-rose-200 text-[color:var(--acn-danger-ink)]"
+          }`}
+        >
+          {feedback.ok ? (
+            <CheckCircle2 size={15} className="mt-px shrink-0" aria-hidden="true" />
+          ) : (
+            <AlertCircle size={15} className="mt-px shrink-0" aria-hidden="true" />
           )}
-        </p>
+          <div className="min-w-0 flex-1">
+            {feedback.ok ? (
+              <p>
+                Loaded {feedback.resourceCount} resources (snapshot {feedback.snapshotDate}).
+              </p>
+            ) : (
+              <p>
+                {feedback.error}
+                {feedback.missingColumns && feedback.missingColumns.length > 0 && (
+                  <span className="mt-1 block text-[11px] opacity-80">
+                    Missing: {feedback.missingColumns.slice(0, 5).join(", ")}
+                    {feedback.missingColumns.length > 5 ? "…" : ""}
+                  </span>
+                )}
+              </p>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => setFeedback(null)}
+            aria-label="Dismiss"
+            className="-m-1 rounded p-1 text-[color:var(--acn-muted)] hover:text-[color:var(--acn-ink)]"
+          >
+            ×
+          </button>
+        </div>
       )}
     </div>
   );

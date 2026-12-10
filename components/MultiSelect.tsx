@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { Check, ChevronDown, Search } from "lucide-react";
 
 interface Props {
   /** Visible label on the trigger button (e.g. "Job Family"). */
@@ -16,22 +17,18 @@ interface Props {
 }
 
 /**
- * Reusable multi-select pill with a built-in search and clear control.
+ * Multi-select chip with a searchable popover.
  *
  * Uses a document-level mousedown listener for outside-click detection
- * rather than an invisible overlay — an overlay would swallow clicks on
- * other interactive elements behind it.
+ * rather than an invisible overlay, which would swallow clicks on other
+ * controls behind it.
  */
-export default function MultiSelect({
-  label,
-  options,
-  selected,
-  onChange,
-  size = "md",
-}: Props) {
+export default function MultiSelect({ label, options, selected, onChange, size = "md" }: Props) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const wrapperRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const panelId = useId();
 
   const filteredOptions = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -42,12 +39,13 @@ export default function MultiSelect({
   useEffect(() => {
     if (!open) return;
     const onMouseDown = (e: MouseEvent) => {
-      if (!wrapperRef.current?.contains(e.target as Node)) {
-        setOpen(false);
-      }
+      if (!wrapperRef.current?.contains(e.target as Node)) setOpen(false);
     };
     const onEscape = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") {
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
     };
     document.addEventListener("mousedown", onMouseDown);
     document.addEventListener("keydown", onEscape);
@@ -57,84 +55,104 @@ export default function MultiSelect({
     };
   }, [open]);
 
-  const triggerClasses =
-    size === "sm"
-      ? "rounded-full border px-3 py-1.5 text-xs shadow-sm"
-      : "rounded-full border px-4 py-2 text-sm shadow-sm";
+  const hasSelection = selected.length > 0;
+  const summary =
+    selected.length === 1 ? selected[0] : hasSelection ? `${selected.length} selected` : null;
 
   return (
     <div ref={wrapperRef} className="relative">
       <button
+        ref={triggerRef}
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className={`inline-flex items-center gap-1.5 transition ${triggerClasses} ${
-          selected.length > 0
-            ? "border-[color:var(--acn-purple)] bg-[color:var(--acn-purple-50)] text-[color:var(--acn-purple-700)]"
-            : "border-neutral-200 bg-white text-black hover:border-black/40"
-        }`}
+        aria-expanded={open}
+        aria-controls={panelId}
+        data-active={hasSelection}
+        className={`acn-chip max-w-64 ${size === "sm" ? "h-7 px-2.5 text-xs" : ""}`}
       >
-        {label}
-        {selected.length > 0 && (
-          <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[color:var(--acn-purple)] px-1.5 text-[10px] font-semibold text-white">
-            {selected.length}
+        <span className={hasSelection ? "font-semibold" : ""}>{label}</span>
+        {summary && (
+          <span className="truncate font-normal text-[color:var(--acn-purple-700)]/80">
+            · {summary}
           </span>
         )}
-        <span className="text-xs text-neutral-400">▾</span>
+        <ChevronDown
+          size={14}
+          aria-hidden="true"
+          className={`shrink-0 opacity-60 transition-transform ${open ? "rotate-180" : ""}`}
+        />
       </button>
       {open && (
-        <div className="absolute z-20 mt-1.5 max-h-80 w-72 overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xl">
-          <div className="border-b border-neutral-200 p-2">
+        <div
+          id={panelId}
+          className="absolute left-0 z-30 mt-1.5 w-72 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-[color:var(--acn-line)] bg-white shadow-[var(--acn-shadow-lg)]"
+        >
+          <div className="relative border-b border-[color:var(--acn-line)] p-2">
+            <Search
+              size={14}
+              aria-hidden="true"
+              className="pointer-events-none absolute left-4.5 top-1/2 -translate-y-1/2 text-[color:var(--acn-faint)]"
+            />
             <input
               autoFocus
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={`Filter ${label.toLowerCase()}…`}
-              className="w-full rounded-md border border-neutral-200 bg-white px-2.5 py-1.5 text-sm placeholder:text-neutral-400 focus:border-[color:var(--acn-purple)]"
+              aria-label={`Filter ${label.toLowerCase()}`}
+              className="acn-input h-8 pl-8"
             />
           </div>
-          <div className="flex items-center justify-between border-b border-neutral-200 bg-neutral-100 px-3 py-1.5 text-[11px] text-neutral-500">
+          <div className="flex items-center justify-between px-3 py-1.5 text-[11px] text-[color:var(--acn-muted)]">
             <span>
-              <span className="font-semibold text-black">{selected.length}</span>
-              <span className="mx-1">/</span>
+              <span className="font-semibold text-[color:var(--acn-ink)]">{selected.length}</span> of{" "}
               {options.length} selected
             </span>
             <button
               type="button"
-              className="font-medium text-[color:var(--acn-purple)] hover:underline"
+              disabled={!hasSelection}
+              className="font-medium text-[color:var(--acn-purple)] hover:underline disabled:text-[color:var(--acn-faint)] disabled:no-underline"
               onClick={() => onChange([])}
             >
               Clear
             </button>
           </div>
-          <div className="max-h-56 overflow-auto p-1">
+          <div className="max-h-64 overflow-auto border-t border-[color:var(--acn-line)] p-1">
             {filteredOptions.map((opt) => {
               const checked = selected.includes(opt);
               return (
                 <label
                   key={opt}
-                  className={`flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm ${
-                    checked
-                      ? "bg-[color:var(--acn-purple-50)]"
-                      : "hover:bg-neutral-100"
+                  className={`flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-[13px] has-[:focus-visible]:bg-[color:var(--acn-bg-2)] ${
+                    checked ? "bg-[color:var(--acn-purple-50)]" : "hover:bg-[color:var(--acn-bg-2)]"
                   }`}
                 >
                   <input
                     type="checkbox"
                     checked={checked}
                     onChange={() =>
-                      onChange(
-                        checked ? selected.filter((s) => s !== opt) : [...selected, opt],
-                      )
+                      onChange(checked ? selected.filter((s) => s !== opt) : [...selected, opt])
                     }
-                    className="accent-[color:var(--acn-purple)]"
+                    className="sr-only"
                   />
-                  <span className="truncate text-black">{opt}</span>
+                  <span
+                    aria-hidden="true"
+                    className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
+                      checked
+                        ? "border-[color:var(--acn-purple)] bg-[color:var(--acn-purple)] text-white"
+                        : "border-[color:var(--acn-line-strong)] bg-white"
+                    }`}
+                  >
+                    {checked && <Check size={11} strokeWidth={3} />}
+                  </span>
+                  <span className="truncate text-[color:var(--acn-ink)]" title={opt}>
+                    {opt}
+                  </span>
                 </label>
               );
             })}
             {filteredOptions.length === 0 && (
-              <p className="px-2 py-3 text-center text-xs text-neutral-500">No matches</p>
+              <p className="px-2 py-4 text-center text-xs text-[color:var(--acn-muted)]">No matches</p>
             )}
           </div>
         </div>

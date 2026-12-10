@@ -1,14 +1,19 @@
 /**
- * Initials avatar with the Accenture purple gradient.
- * Used in the bench table rows, the resource detail dialog, and the AI
- * candidate cards.
+ * Initials avatar with the brand purple gradient.
+ * Used in bench rows, the profile dialog and AI candidate cards.
  */
+const SIZES = {
+  sm: "h-8 w-8 text-[11px]",
+  md: "h-10 w-10 text-xs",
+  lg: "h-12 w-12 text-sm",
+} as const;
+
 export default function Avatar({
   name,
   size = "sm",
 }: {
   name: string;
-  size?: "sm" | "md";
+  size?: keyof typeof SIZES;
 }) {
   const initials = name
     .split(/\s+/)
@@ -17,13 +22,10 @@ export default function Avatar({
     .map((p) => p[0]?.toUpperCase() ?? "")
     .join("");
 
-  const sizeClasses =
-    size === "md" ? "h-10 w-10 text-xs" : "h-8 w-8 text-[11px]";
-
   return (
     <span
       aria-hidden="true"
-      className={`acn-gradient-purple inline-flex shrink-0 items-center justify-center rounded-full font-semibold text-white shadow-sm ${sizeClasses}`}
+      className={`acn-gradient-purple inline-flex shrink-0 select-none items-center justify-center rounded-full font-semibold tracking-wide text-white ring-2 ring-white ${SIZES[size]}`}
     >
       {initials || "·"}
     </span>

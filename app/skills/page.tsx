@@ -7,20 +7,14 @@ export default async function SkillsPage() {
 
   if (!snapshot) {
     return (
-      <div className="min-h-screen bg-neutral-50">
-        <main className="mx-auto max-w-3xl px-6 py-16">
-          <p className="mb-2 text-xs font-medium uppercase tracking-[0.16em] text-neutral-500">
-            Skills Search
-          </p>
-          <h1 className="acn-rule text-3xl font-semibold tracking-tight text-black">
-            No snapshot loaded yet
-          </h1>
-          <p className="mt-4 max-w-prose text-sm text-neutral-700">
-            Load a bench snapshot from the Bench page first; skills are aggregated from
-            the resources in the latest snapshot.
-          </p>
-        </main>
-      </div>
+      <main className="mx-auto flex min-h-[calc(100dvh-var(--acn-nav-h))] max-w-xl flex-col justify-center px-6 py-16">
+        <p className="acn-eyebrow mb-2">Skills search</p>
+        <h1 className="acn-rule text-2xl font-semibold tracking-tight sm:text-[1.75rem]">No snapshot loaded yet</h1>
+        <p className="mt-4 text-sm leading-6 text-[color:var(--acn-ink-2)]">
+          Skills are gathered from the people in the latest snapshot. Load one from the Bench page
+          first.
+        </p>
+      </main>
     );
   }
 

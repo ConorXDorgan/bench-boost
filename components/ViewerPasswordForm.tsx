@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { CheckCircle2, AlertCircle, KeyRound } from "lucide-react";
 import Spinner from "@/components/Spinner";
 import { fmtDate } from "@/lib/format";
 
@@ -63,85 +64,100 @@ export default function ViewerPasswordForm({ initial }: { initial: Status }) {
     }
   }
 
-  const inputCls =
-    "w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm focus:border-[color:var(--acn-purple)] focus:outline-none";
-
   return (
-    <section className="mt-8 rounded-xl border border-neutral-200 bg-white p-6 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-base font-semibold text-black">Viewer access</h2>
-          <p className="mt-1 max-w-prose text-sm text-neutral-600">
-            Viewers sign in with this shared password and can see the bench and skills pages. They
-            can&apos;t upload, use the AI assistant, see notes or open this page.
-          </p>
+    <section aria-labelledby="viewer-access-heading" className="acn-card overflow-hidden">
+      <div className="flex flex-wrap items-start justify-between gap-3 p-5 sm:p-6">
+        <div className="flex gap-3.5">
+          <span
+            aria-hidden="true"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[color:var(--acn-purple-50)] text-[color:var(--acn-purple)]"
+          >
+            <KeyRound size={17} />
+          </span>
+          <div>
+            <h2 id="viewer-access-heading" className="text-base font-semibold text-[color:var(--acn-ink)]">
+              Viewer access
+            </h2>
+            <p className="mt-1 max-w-prose text-sm leading-6 text-[color:var(--acn-ink-2)]">
+              Viewers sign in with this shared password and can see the Bench and Skills pages. They
+              can&apos;t upload, use the AI assistant, see notes or open this page.
+            </p>
+            {status.updatedAt && (
+              <p className="mt-2 text-xs text-[color:var(--acn-muted)]">
+                Last changed {fmtDate(status.updatedAt)}
+                {status.updatedBy ? ` by ${status.updatedBy}` : ""}
+              </p>
+            )}
+          </div>
         </div>
         <span
-          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${
+          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${
             status.enabled
-              ? "bg-[color:var(--acn-success-50)] text-[#00766a] ring-[color:var(--acn-success)]/30"
-              : "bg-neutral-100 text-neutral-600 ring-neutral-300"
+              ? "bg-[color:var(--acn-success-50)] text-[color:var(--acn-success-ink)] ring-[color:var(--acn-success)]/30"
+              : "bg-[color:var(--acn-neutral-50)] text-[color:var(--acn-ink-2)] ring-[color:var(--acn-line-strong)]"
           }`}
         >
+          <span
+            aria-hidden="true"
+            className={`h-1.5 w-1.5 rounded-full ${status.enabled ? "bg-[color:var(--acn-success)]" : "bg-[color:var(--acn-neutral)]"}`}
+          />
           {status.enabled ? "Enabled" : "Disabled"}
         </span>
       </div>
 
-      {status.updatedAt && (
-        <p className="mt-3 text-xs text-neutral-500">
-          Last changed {fmtDate(status.updatedAt)}
-          {status.updatedBy ? ` by ${status.updatedBy}` : ""}
-        </p>
-      )}
-
-      {message && (
-        <p
-          role={message.ok ? "status" : "alert"}
-          className={`mt-4 rounded-lg px-3 py-2 text-sm ${
-            message.ok ? "bg-[color:var(--acn-success-50)] text-[#00766a]" : "bg-red-50 text-red-700"
-          }`}
-        >
-          {message.text}
-        </p>
-      )}
-
-      <form onSubmit={onSave} className="mt-5 grid gap-4 sm:grid-cols-2">
-        <div>
-          <label htmlFor="viewer-password" className="mb-1 block text-sm font-medium">
-            {status.enabled ? "New password" : "Password"}
-          </label>
-          <input
-            id="viewer-password"
-            type="password"
-            required
-            minLength={8}
-            autoComplete="new-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className={inputCls}
-          />
-        </div>
-        <div>
-          <label htmlFor="viewer-password-confirm" className="mb-1 block text-sm font-medium">
-            Confirm password
-          </label>
-          <input
-            id="viewer-password-confirm"
-            type="password"
-            required
-            minLength={8}
-            autoComplete="new-password"
-            value={confirm}
-            onChange={(e) => setConfirm(e.target.value)}
-            className={inputCls}
-          />
-        </div>
-        <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
-          <button
-            type="submit"
-            disabled={pending !== null}
-            className="inline-flex items-center gap-2 rounded-lg bg-[color:var(--acn-purple)] px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+      <form onSubmit={onSave} className="border-t border-[color:var(--acn-line)] bg-[color:var(--acn-bg)]/60 p-5 sm:p-6">
+        {message && (
+          <p
+            role={message.ok ? "status" : "alert"}
+            className={`mb-4 flex items-start gap-2 rounded-lg px-3 py-2.5 text-sm ${
+              message.ok
+                ? "bg-[color:var(--acn-success-50)] text-[color:var(--acn-success-ink)]"
+                : "bg-[color:var(--acn-danger-50)] text-[color:var(--acn-danger-ink)]"
+            }`}
           >
+            {message.ok ? (
+              <CheckCircle2 size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+            ) : (
+              <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+            )}
+            {message.text}
+          </p>
+        )}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="viewer-password" className="acn-label">
+              {status.enabled ? "New password" : "Password"}
+            </label>
+            <input
+              id="viewer-password"
+              type="password"
+              required
+              minLength={8}
+              autoComplete="new-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="acn-input"
+            />
+            <p className="mt-1.5 text-xs text-[color:var(--acn-muted)]">At least 8 characters.</p>
+          </div>
+          <div>
+            <label htmlFor="viewer-password-confirm" className="acn-label">
+              Confirm password
+            </label>
+            <input
+              id="viewer-password-confirm"
+              type="password"
+              required
+              minLength={8}
+              autoComplete="new-password"
+              value={confirm}
+              onChange={(e) => setConfirm(e.target.value)}
+              className="acn-input"
+            />
+          </div>
+        </div>
+        <div className="mt-5 flex flex-wrap items-center gap-2">
+          <button type="submit" disabled={pending !== null} className="acn-btn acn-btn-primary">
             {pending === "save" && <Spinner label="Saving" />}
             {status.enabled ? "Change password" : "Enable viewer access"}
           </button>
@@ -150,12 +166,13 @@ export default function ViewerPasswordForm({ initial }: { initial: Status }) {
               type="button"
               onClick={onDisable}
               disabled={pending !== null}
-              className="inline-flex items-center gap-2 rounded-lg border border-neutral-300 px-4 py-2 text-sm font-medium text-black transition hover:border-black disabled:opacity-50"
+              className="acn-btn acn-btn-ghost text-[color:var(--acn-danger-ink)] hover:bg-[color:var(--acn-danger-50)]"
             >
               {pending === "disable" && <Spinner label="Disabling" />}
               Disable viewer access
             </button>
           )}
+          <p className="text-xs text-[color:var(--acn-muted)] sm:ml-auto">Saving signs out existing viewers.</p>
         </div>
       </form>
     </section>
