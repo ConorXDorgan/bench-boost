@@ -1,17 +1,18 @@
 "use client";
 
 import { useDeferredValue, useMemo, useState } from "react";
+import { Check, Plus, Search, X } from "lucide-react";
 import Avatar from "@/components/Avatar";
+import PageHeader from "@/components/PageHeader";
+import StatusPill from "@/components/StatusPill";
+import LevelPill from "@/components/LevelPill";
+import EmptyState from "@/components/EmptyState";
 import MultiSelect from "@/components/MultiSelect";
 import BucketCheckboxes from "@/components/BucketCheckboxes";
 import BusinessUnitToggle, { useBusinessUnit } from "@/components/BusinessUnitToggle";
 import ResourceDetailDialog from "@/components/ResourceDetailDialog";
 import {
-  BUCKET_DOT,
-  BUCKET_LABEL,
-  BUCKET_PILL,
-  BUCKET_PILL_UNKNOWN,
-  fmtDate,
+  fmtShortDate,
   fmtText,
   parseManagementLevel,
   BUCKETS,
@@ -19,6 +20,8 @@ import {
 } from "@/lib/format";
 import type { ResourceListDto, SnapshotDto } from "@/lib/resourceDto";
 import {
+  NEUTRAL_PILL,
+  SKILL_LEVEL_PILL,
   SKILL_LEVEL_RANK,
   parseSkillString,
   type SkillLevel,
@@ -167,36 +170,30 @@ export default function SkillsSearch({ snapshot, isAdmin }: Props) {
   };
 
   return (
-    <div className="min-h-screen bg-neutral-50">
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:py-10">
-        {/* Hero */}
-        <section className="mb-8">
-          <p className="mb-2 text-xs font-medium uppercase tracking-[0.16em] text-neutral-500">
-            Skills Search
-          </p>
-          <h1 className="acn-rule text-3xl font-semibold tracking-tight text-black sm:text-4xl">
-            Find people by skill
-          </h1>
-          <p className="mt-3 max-w-xl text-sm text-neutral-700">
-            Browse the {totalSkillCount.toLocaleString()} distinct skills tagged across the
-            current snapshot, see how many people hold each, and combine skills to find
-            the right candidates.
-          </p>
-          {businessUnits.length > 1 && (
-            <div className="mt-5">
-              <BusinessUnitToggle
-                businessUnits={businessUnits}
-                value={businessUnit}
-                onChange={setBusinessUnit}
-              />
-            </div>
-          )}
-        </section>
+    <div className="min-h-screen">
+      <main className="mx-auto max-w-[88rem] px-4 py-6 sm:px-6 lg:py-8">
+        <PageHeader
+          eyebrow="Skills search"
+          title="Find people by skill"
+          description={
+            <>
+              Pick skills from the {totalSkillCount.toLocaleString()} tagged in the current snapshot,
+              set a minimum proficiency, and see who has them.
+            </>
+          }
+        />
+        {businessUnits.length > 1 && (
+          <div className="mt-6">
+            <BusinessUnitToggle
+              businessUnits={businessUnits}
+              value={businessUnit}
+              onChange={setBusinessUnit}
+            />
+          </div>
+        )}
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
-          {/* ---------- LEFT: skill catalog ---------- */}
+        <div className="mt-5 grid grid-cols-1 items-start gap-4 lg:grid-cols-[21rem_minmax(0,1fr)]">
           <SkillCatalog
-            className="lg:col-span-2"
             query={skillQuery}
             onQueryChange={setSkillQuery}
             minLevel={minLevel}
@@ -207,9 +204,7 @@ export default function SkillsSearch({ snapshot, isAdmin }: Props) {
             onToggle={toggleSkill}
           />
 
-          {/* ---------- RIGHT: matched people ---------- */}
           <PeopleResults
-            className="lg:col-span-3"
             selectedSkills={selectedSkills}
             onRemoveSkill={(name) => toggleSkill(name)}
             onClearAll={clearAll}
@@ -223,6 +218,7 @@ export default function SkillsSearch({ snapshot, isAdmin }: Props) {
             matchedResources={matchedResources}
             totalResourceCount={resources.length}
             onSelectResource={setSelected}
+            minRank={minRank}
           />
         </div>
       </main>
@@ -239,7 +235,6 @@ export default function SkillsSearch({ snapshot, isAdmin }: Props) {
 /* -------------------- Skill catalog (left panel) -------------------- */
 
 function SkillCatalog({
-  className,
   query,
   onQueryChange,
   minLevel,
@@ -249,7 +244,6 @@ function SkillCatalog({
   selected,
   onToggle,
 }: {
-  className?: string;
   query: string;
   onQueryChange: (v: string) => void;
   minLevel: MinLevel;
@@ -259,79 +253,63 @@ function SkillCatalog({
   selected: string[];
   onToggle: (name: string) => void;
 }) {
+  const maxCount = entries.reduce((m, [, c]) => Math.max(m, c), 1);
   return (
     <aside
-      className={`rounded-xl border border-neutral-200 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] ${
-        className ?? ""
-      }`}
+      aria-label="Skill catalog"
+      className="acn-card flex max-h-[55vh] flex-col overflow-hidden lg:sticky lg:top-[calc(var(--acn-nav-h)+1rem)] lg:max-h-[calc(100dvh-var(--acn-nav-h)-2rem)]"
     >
-      <div className="space-y-3 border-b border-neutral-100 p-4">
-        <div>
-          <h2 className="text-sm font-semibold uppercase tracking-[0.14em] text-neutral-900">
-            All skills
-          </h2>
-          <p className="mt-0.5 text-xs text-neutral-500">
-            {entries.length === totalSkillCount
-              ? `${totalSkillCount.toLocaleString()} skills`
-              : `Showing ${entries.length.toLocaleString()} of ${totalSkillCount.toLocaleString()}`}
-            {query.trim() ? ` matching "${query.trim()}"` : ""}
+      <div className="space-y-2.5 border-b border-[color:var(--acn-line)] p-3">
+        <div className="flex items-baseline justify-between gap-2 px-0.5">
+          <h2 className="text-sm font-semibold text-[color:var(--acn-ink)]">Skills</h2>
+          <p className="text-xs tabular-nums text-[color:var(--acn-muted)]">
+            {query.trim()
+              ? `${entries.length.toLocaleString()} match${entries.length === 1 ? "" : "es"}`
+              : entries.length === totalSkillCount
+                ? `${totalSkillCount.toLocaleString()} total`
+                : `Top ${entries.length} of ${totalSkillCount.toLocaleString()}`}
           </p>
         </div>
 
         <div className="relative">
-          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <circle cx="11" cy="11" r="7" stroke="currentColor" strokeWidth="2" />
-              <path
-                d="m20 20-3.5-3.5"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-              />
-            </svg>
-          </span>
+          <Search
+            size={15}
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[color:var(--acn-faint)]"
+          />
           <input
             type="search"
             value={query}
             onChange={(e) => onQueryChange(e.target.value)}
             placeholder="Search skills…"
-            className="w-full rounded-full border border-neutral-200 bg-white py-2 pl-9 pr-3 text-sm text-black shadow-sm placeholder:text-neutral-400 focus:border-[color:var(--acn-purple)]"
+            aria-label="Search skills"
+            className="acn-input pl-9"
           />
         </div>
 
         <div className="flex items-center gap-2">
-          <label
-            htmlFor="min-level"
-            className="text-[11px] font-medium uppercase tracking-wider text-neutral-500"
-          >
+          <label htmlFor="min-level" className="shrink-0 text-xs text-[color:var(--acn-muted)]">
             Min level
           </label>
-          <div className="relative flex-1">
-            <select
-              id="min-level"
-              value={minLevel}
-              onChange={(e) => onMinLevelChange(e.target.value as MinLevel)}
-              className="w-full appearance-none rounded-full border border-neutral-200 bg-white py-1.5 pl-3 pr-8 text-xs text-black shadow-sm hover:border-black/40"
-            >
-              {MIN_LEVEL_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400">
-              ▾
-            </span>
-          </div>
+          <select
+            id="min-level"
+            value={minLevel}
+            onChange={(e) => onMinLevelChange(e.target.value as MinLevel)}
+            className="acn-input h-8 flex-1 cursor-pointer text-[13px]"
+          >
+            {MIN_LEVEL_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
 
-      <ul className="max-h-[60vh] divide-y divide-neutral-100 overflow-y-auto">
+      <ul className="flex-1 overflow-y-auto p-1.5">
         {entries.length === 0 ? (
-          <li className="px-4 py-6 text-center text-xs text-neutral-500">
-            {query.trim()
-              ? "No skills match that search."
-              : "No skills aggregated from the snapshot."}
+          <li className="px-4 py-8 text-center text-xs text-[color:var(--acn-muted)]">
+            {query.trim() ? "No skills match that search." : "No skills found in the snapshot."}
           </li>
         ) : (
           entries.map(([name, count]) => {
@@ -342,27 +320,38 @@ function SkillCatalog({
                   type="button"
                   onClick={() => onToggle(name)}
                   aria-pressed={active}
-                  className={`group flex w-full items-center gap-3 px-4 py-2 text-left transition ${
-                    active
-                      ? "bg-[color:var(--acn-purple-50)]"
-                      : "hover:bg-neutral-50"
+                  className={`group flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left transition ${
+                    active ? "bg-[color:var(--acn-purple-50)]" : "hover:bg-[color:var(--acn-bg-2)]"
                   }`}
                 >
                   <span
-                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold transition ${
+                    aria-hidden="true"
+                    className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-md transition ${
                       active
                         ? "bg-[color:var(--acn-purple)] text-white"
-                        : "border border-neutral-300 text-neutral-400 group-hover:border-[color:var(--acn-purple)] group-hover:text-[color:var(--acn-purple)]"
+                        : "border border-[color:var(--acn-line-strong)] text-[color:var(--acn-faint)] group-hover:border-[color:var(--acn-purple)] group-hover:text-[color:var(--acn-purple)]"
                     }`}
-                    aria-hidden="true"
                   >
-                    {active ? "✓" : "+"}
+                    {active ? <Check size={12} strokeWidth={3} /> : <Plus size={12} strokeWidth={2.5} />}
                   </span>
-                  <span className="flex-1 truncate text-sm text-black" title={name}>
+                  <span
+                    className={`min-w-0 flex-1 truncate text-[13px] ${
+                      active ? "font-medium text-[color:var(--acn-purple-700)]" : "text-[color:var(--acn-ink)]"
+                    }`}
+                    title={name}
+                  >
                     {name}
                   </span>
-                  <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-medium tabular-nums text-neutral-700">
-                    {count}
+                  <span className="flex w-14 shrink-0 items-center gap-1.5" aria-label={`${count} people`}>
+                    <span className="h-1 flex-1 overflow-hidden rounded-full bg-[color:var(--acn-bg-2)]">
+                      <span
+                        className="block h-full rounded-full bg-[color:var(--acn-line-strong)]"
+                        style={{ width: `${(count / maxCount) * 100}%` }}
+                      />
+                    </span>
+                    <span className="w-5 text-right text-[11px] font-medium tabular-nums text-[color:var(--acn-muted)]">
+                      {count}
+                    </span>
                   </span>
                 </button>
               </li>
@@ -377,7 +366,6 @@ function SkillCatalog({
 /* -------------------- People results (right panel) -------------------- */
 
 function PeopleResults({
-  className,
   selectedSkills,
   onRemoveSkill,
   onClearAll,
@@ -391,8 +379,8 @@ function PeopleResults({
   matchedResources,
   totalResourceCount,
   onSelectResource,
+  minRank,
 }: {
-  className?: string;
   selectedSkills: string[];
   onRemoveSkill: (name: string) => void;
   onClearAll: () => void;
@@ -406,116 +394,113 @@ function PeopleResults({
   matchedResources: ResourceListDto[];
   totalResourceCount: number;
   onSelectResource: (r: ResourceListDto) => void;
+  minRank: number;
 }) {
   return (
-    <section className={className ?? ""}>
-      {/* Selected-skills bar */}
-      <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-        {selectedSkills.length === 0 ? (
-          <p className="py-2 text-center text-sm text-neutral-500">
-            Pick one or more skills from the left to see matching people.
-          </p>
-        ) : (
-          <>
-            <div className="mb-3 flex items-center justify-between gap-3">
-              <h2 className="text-[11px] font-semibold uppercase tracking-[0.18em] text-neutral-900">
-                Selected skills ({selectedSkills.length})
-              </h2>
-              <button
-                type="button"
-                onClick={onClearAll}
-                className="text-xs font-medium text-[color:var(--acn-purple)] hover:underline"
-              >
-                Clear all
-              </button>
-            </div>
-            <div className="flex flex-wrap gap-1.5">
+    <section aria-label="Matching people" className="min-w-0 space-y-3">
+      {/* Selected skills + match controls */}
+      <div className="acn-card">
+        <div className="flex min-h-14 flex-wrap items-center gap-2 p-3">
+          {selectedSkills.length === 0 ? (
+            <p className="px-1 text-sm text-[color:var(--acn-muted)]">
+              No skills selected yet. Pick one or more from the list.
+            </p>
+          ) : (
+            <>
+              <span className="acn-eyebrow mr-1">Skills</span>
               {selectedSkills.map((name) => (
                 <button
                   key={name}
                   type="button"
                   onClick={() => onRemoveSkill(name)}
-                  className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-[color:var(--acn-purple)] px-3 py-1 text-xs font-medium text-white shadow-sm transition hover:bg-[color:var(--acn-purple-700)]"
-                  title={`Remove ${name}`}
+                  className="inline-flex h-7 max-w-full items-center gap-1 rounded-full bg-[color:var(--acn-purple)] pl-3 pr-2 text-xs font-medium text-white transition hover:bg-[color:var(--acn-purple-700)]"
+                  aria-label={`Remove ${name}`}
                 >
                   <span className="truncate">{name}</span>
-                  <span aria-hidden="true">×</span>
+                  <X size={13} aria-hidden="true" />
                 </button>
               ))}
-            </div>
-          </>
-        )}
-      </div>
-
-      {/* Filter row */}
-      <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-neutral-200 bg-white p-3 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-        <span className="text-[11px] font-medium uppercase tracking-wider text-neutral-500">
-          Match
-        </span>
-        <div
-          className="inline-flex overflow-hidden rounded-full border border-neutral-200 bg-neutral-50 text-xs font-medium"
-          role="radiogroup"
-          aria-label="Match mode"
-        >
-          {(["all", "any"] as const).map((m) => (
-            <button
-              key={m}
-              type="button"
-              role="radio"
-              aria-checked={matchMode === m}
-              onClick={() => onMatchModeChange(m)}
-              className={`px-3 py-1.5 transition ${
-                matchMode === m
-                  ? "bg-[color:var(--acn-purple)] text-white"
-                  : "text-neutral-700 hover:text-black"
-              }`}
-            >
-              {m === "all" ? "Has all" : "Has any"}
-            </button>
-          ))}
-        </div>
-        <span className="mx-1 h-4 w-px bg-neutral-200" />
-        <BucketCheckboxes selected={bucketFilter} onChange={onBucketChange} size="sm" />
-        <MultiSelect
-          label="Level"
-          size="sm"
-          options={employeeLevelOptions}
-          selected={employeeLevels}
-          onChange={onEmployeeLevelsChange}
-        />
-        <span className="ml-auto text-xs text-neutral-500">
-          {selectedSkills.length === 0 ? (
-            <>Pick a skill to begin</>
-          ) : (
-            <>
-              <span className="font-semibold text-black">
-                {matchedResources.length.toLocaleString()}
-              </span>{" "}
-              of {totalResourceCount.toLocaleString()} match
+              <button
+                type="button"
+                onClick={onClearAll}
+                className="ml-auto text-xs font-medium text-[color:var(--acn-purple)] hover:underline"
+              >
+                Clear all
+              </button>
             </>
           )}
-        </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 border-t border-[color:var(--acn-line)] p-3">
+          <div role="radiogroup" aria-label="Match mode" className="acn-segment">
+            {(["all", "any"] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                role="radio"
+                aria-checked={matchMode === m}
+                onClick={() => onMatchModeChange(m)}
+                className="acn-segment-item h-7 text-xs"
+              >
+                {m === "all" ? "Has all" : "Has any"}
+              </button>
+            ))}
+          </div>
+          <BucketCheckboxes selected={bucketFilter} onChange={onBucketChange} size="sm" />
+          <MultiSelect
+            label="Level"
+            size="sm"
+            options={employeeLevelOptions}
+            selected={employeeLevels}
+            onChange={onEmployeeLevelsChange}
+          />
+        </div>
       </div>
 
-      {/* Results table */}
-      <div className="mt-3 overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+      <p className="px-1 text-sm text-[color:var(--acn-muted)]" aria-live="polite">
+        {selectedSkills.length === 0 ? (
+          <>{totalResourceCount.toLocaleString()} people in scope</>
+        ) : (
+          <>
+            <span className="font-semibold text-[color:var(--acn-ink)]">
+              {matchedResources.length.toLocaleString()}
+            </span>{" "}
+            of {totalResourceCount.toLocaleString()} people match
+          </>
+        )}
+      </p>
+
+      <div className="acn-card overflow-hidden">
         {selectedSkills.length === 0 ? (
           <EmptyState
-            title="No skills selected"
-            hint="Choose at least one skill from the catalog to see people matches."
+            icon={<Search size={18} />}
+            title="Start with a skill"
+            hint="Choose at least one skill from the list to see who has it."
           />
         ) : matchedResources.length === 0 ? (
           <EmptyState
             title="No matches"
             hint={
               matchMode === "all"
-                ? "Nobody has every selected skill at the chosen proficiency floor. Try switching to 'Has any' or lowering the minimum level."
-                : "Nobody has any of the selected skills at the chosen proficiency floor."
+                ? "Nobody has every selected skill at this proficiency. Try 'Has any' or lower the minimum level."
+                : "Nobody has any of the selected skills at this proficiency."
+            }
+            action={
+              matchMode === "all" && selectedSkills.length > 1 ? (
+                <button
+                  type="button"
+                  onClick={() => onMatchModeChange("any")}
+                  className="acn-btn acn-btn-secondary acn-btn-sm"
+                >
+                  Switch to Has any
+                </button>
+              ) : undefined
             }
           />
         ) : (
           <ResultTable
             resources={matchedResources}
+            selectedSkills={selectedSkills}
+            minRank={minRank}
             onSelectResource={onSelectResource}
           />
         )}
@@ -524,88 +509,120 @@ function PeopleResults({
   );
 }
 
+/** The selected skills a person holds (at or above the floor), with their levels. */
+function MatchedSkills({
+  raw,
+  selectedSkills,
+  minRank,
+}: {
+  raw: string | null;
+  selectedSkills: string[];
+  minRank: number;
+}) {
+  const wanted = new Set(selectedSkills);
+  const hits = parseSkillString(raw).filter((s) => wanted.has(s.name) && meetsMinLevel(s.level, minRank));
+  return (
+    <span className="flex flex-wrap gap-1">
+      {hits.map((s, i) => (
+        <span
+          key={`${s.name}-${i}`}
+          title={s.level ? `${s.name} — ${s.level}` : s.name}
+          className={`inline-flex items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-0.5 text-[11px] font-medium ring-1 ring-inset ${
+            s.level ? SKILL_LEVEL_PILL[s.level] : NEUTRAL_PILL
+          }`}
+        >
+          {s.name}
+          {s.level && <span className="opacity-60">· {s.level}</span>}
+        </span>
+      ))}
+    </span>
+  );
+}
+
 function ResultTable({
   resources,
+  selectedSkills,
+  minRank,
   onSelectResource,
 }: {
   resources: ResourceListDto[];
+  selectedSkills: string[];
+  minRank: number;
   onSelectResource: (r: ResourceListDto) => void;
 }) {
   return (
-    <div className="overflow-x-auto">
-      <table className="min-w-full text-sm">
-        <thead className="bg-neutral-100 text-left text-neutral-500">
-          <tr className="border-b border-neutral-200">
-            <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider">
-              Name
-            </th>
-            <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider">
-              Level
-            </th>
-            <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider">
-              Job Family
-            </th>
-            <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider">
-              Status
-            </th>
-            <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider">
-              First Staffable
-            </th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-neutral-100">
-          {resources.map((r) => {
-            const pillCls = r.unknown ? BUCKET_PILL_UNKNOWN : BUCKET_PILL[r.bucket];
-            return (
-              <tr
-                key={r.id}
-                onClick={() => onSelectResource(r)}
-                className="cursor-pointer transition-colors duration-200 ease-out hover:bg-[color:var(--acn-purple-50)]/50"
-              >
-                <td className="px-4 py-3">
-                  <div className="flex items-center gap-2.5">
+    <>
+      {/* Desktop */}
+      <div className="hidden overflow-x-auto md:block">
+        <table className="acn-table">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Level</th>
+              <th>Matching skills</th>
+              <th>Status</th>
+              <th>First staffable</th>
+            </tr>
+          </thead>
+          <tbody>
+            {resources.map((r) => (
+              <tr key={r.id} data-clickable="true" onClick={() => onSelectResource(r)} className="group">
+                <td>
+                  <button type="button" className="-my-1 flex items-center gap-2.5 rounded-md py-1 pr-2 text-left">
                     <Avatar name={r.fullName} />
-                    <span className="font-medium text-black">{r.fullName}</span>
-                  </div>
+                    <span className="min-w-0">
+                      <span className="block truncate font-medium text-[color:var(--acn-ink)] group-hover:text-[color:var(--acn-purple-700)]">
+                        {r.fullName}
+                      </span>
+                      <span className="block truncate text-xs text-[color:var(--acn-muted)]">
+                        {fmtText(r.jobFamily)}
+                      </span>
+                    </span>
+                  </button>
                 </td>
-                <td className="px-4 py-3 text-neutral-700">
-                  {fmtText(r.managementLevel)}
+                <td>
+                  <LevelPill raw={r.managementLevel} />
                 </td>
-                <td className="px-4 py-3 text-neutral-700">
-                  {fmtText(r.jobFamily)}
+                <td>
+                  <MatchedSkills raw={r.skills} selectedSkills={selectedSkills} minRank={minRank} />
                 </td>
-                <td className="px-4 py-3">
-                  <span
-                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs ring-1 ring-inset ${pillCls}`}
-                  >
-                    <span className={`h-1.5 w-1.5 rounded-full ${BUCKET_DOT[r.bucket]}`} />
-                    {BUCKET_LABEL[r.bucket]}
-                  </span>
+                <td>
+                  <StatusPill bucket={r.bucket} unknown={r.unknown} />
                 </td>
-                <td className="px-4 py-3 text-neutral-700">
-                  {fmtDate(r.firstStaffableDate)}
-                </td>
+                <td className="whitespace-nowrap tabular-nums">{fmtShortDate(r.firstStaffableDate)}</td>
               </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Mobile */}
+      <ul className="divide-y divide-[color:var(--acn-line)] md:hidden">
+        {resources.map((r) => (
+          <li key={r.id}>
+            <button
+              type="button"
+              onClick={() => onSelectResource(r)}
+              className="flex w-full items-start gap-3 px-3.5 py-3 text-left active:bg-[color:var(--acn-bg-2)]"
+            >
+              <Avatar name={r.fullName} />
+              <span className="min-w-0 flex-1">
+                <span className="flex items-start justify-between gap-2">
+                  <span className="truncate font-medium text-[color:var(--acn-ink)]">{r.fullName}</span>
+                  <StatusPill bucket={r.bucket} unknown={r.unknown} />
+                </span>
+                <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[color:var(--acn-muted)]">
+                  <LevelPill raw={r.managementLevel} />
+                  From {fmtShortDate(r.firstStaffableDate)}
+                </span>
+                <span className="mt-2 block">
+                  <MatchedSkills raw={r.skills} selectedSkills={selectedSkills} minRank={minRank} />
+                </span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
-
-function EmptyState({ title, hint }: { title: string; hint: string }) {
-  return (
-    <div className="flex flex-col items-center gap-2 px-4 py-12 text-center text-neutral-500">
-      <span
-        aria-hidden="true"
-        className="flex h-10 w-10 items-center justify-center rounded-full bg-[color:var(--acn-purple-50)] text-[color:var(--acn-purple)]"
-      >
-        ›
-      </span>
-      <p className="text-sm font-medium text-black">{title}</p>
-      <p className="max-w-sm text-xs">{hint}</p>
-    </div>
-  );
-}
-

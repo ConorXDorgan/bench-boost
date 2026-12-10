@@ -366,14 +366,14 @@ export default function FeedbackCapture() {
 
   const count = boxes.length;
   const btn =
-    "rounded-full px-3 py-1.5 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-40";
+    "inline-flex h-8 items-center rounded-lg px-3 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-40";
 
   const layer =
     mode === "off" ? null : (
       <div id="fb-root">
         {mode === "pick" && hover && (
           <div
-            className="pointer-events-none fixed z-[85] rounded-sm border-2 border-dashed border-sky-400 bg-sky-400/10"
+            className="pointer-events-none fixed z-[85] rounded-md border-2 border-dashed border-sky-500 bg-sky-400/10"
             style={{ left: hover.left - 2, top: hover.top - 2, width: hover.width + 4, height: hover.height + 4 }}
           />
         )}
@@ -381,7 +381,7 @@ export default function FeedbackCapture() {
           boxes.map((b, i) => (
             <div
               key={i}
-              className="pointer-events-none fixed z-[85] rounded-sm border-[3px] border-[#ff5c8a] bg-[#ff5c8a]/10"
+              className="pointer-events-none fixed z-[85] rounded-md border-[3px] border-[#ff5c8a] bg-[#ff5c8a]/10"
               style={{ left: b.left - 3, top: b.top - 3, width: b.width + 6, height: b.height + 6 }}
             />
           ))}
@@ -390,12 +390,15 @@ export default function FeedbackCapture() {
           <div
             role="toolbar"
             aria-label="Feedback"
-            className="fb-bar fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 z-[90] flex max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-wrap items-center gap-2 rounded-2xl bg-black px-3 py-2 text-white shadow-2xl ring-1 ring-white/10"
+            className="fb-bar fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 z-[90] flex max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-wrap items-center gap-1.5 rounded-xl bg-[color:var(--acn-ink)] p-1.5 text-white shadow-[0_16px_48px_-8px_rgba(0,0,0,0.5)] ring-1 ring-white/10"
           >
-            <span className="px-1 text-xs font-semibold uppercase tracking-wider text-white/60">Feedback</span>
+            <span className="inline-flex items-center gap-1.5 pl-2 pr-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-white/55">
+              <span className="h-1.5 w-1.5 rounded-full bg-[color:var(--acn-purple)]" aria-hidden="true" />
+              Feedback
+            </span>
             {mode === "choose" ? (
               <>
-                <button type="button" className={`${btn} bg-[color:var(--acn-purple)]`} onClick={() => toNote([])}>
+                <button type="button" className={`${btn} bg-[color:var(--acn-purple)] hover:bg-[color:var(--acn-purple-700)]`} onClick={() => toNote([])}>
                   Whole page
                 </button>
                 <button type="button" className={`${btn} bg-white/10 hover:bg-white/20`} onClick={() => go("pick")}>
@@ -404,7 +407,7 @@ export default function FeedbackCapture() {
               </>
             ) : (
               <>
-                <span aria-live="polite" className="px-1 text-xs text-white/80">
+                <span aria-live="polite" className="px-1.5 text-xs text-white/80">
                   {count === 0
                     ? "Click the parts you mean. Click again to unselect."
                     : `${count} part${count === 1 ? "" : "s"} selected. Pick more, or press Next.`}
@@ -414,7 +417,7 @@ export default function FeedbackCapture() {
                 </button>
                 <button
                   type="button"
-                  className={`${btn} bg-[color:var(--acn-purple)]`}
+                  className={`${btn} bg-[color:var(--acn-purple)] hover:bg-[color:var(--acn-purple-700)]`}
                   onClick={() => toNote([...selected.current])}
                   disabled={count === 0}
                 >
@@ -431,21 +434,21 @@ export default function FeedbackCapture() {
         {mode === "note" && (
           <div
             id="fb-dlg"
-            className="fixed inset-0 z-[95] flex items-center justify-center overflow-y-auto bg-black/40 p-4"
+            className="fixed inset-0 z-[95] flex items-end justify-center overflow-y-auto bg-black/50 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
           >
             <form
               onSubmit={save}
               role="dialog"
               aria-modal="true"
               aria-labelledby="fb-title"
-              className="w-[min(580px,100%)] rounded-2xl bg-white p-5 text-black shadow-2xl"
+              className="w-full rounded-t-2xl bg-white p-5 text-[color:var(--acn-ink)] shadow-[var(--acn-shadow-lg)] sm:w-[min(560px,100%)] sm:rounded-2xl sm:p-6"
             >
-              <h2 id="fb-title" className="text-lg font-semibold">
+              <h2 id="fb-title" className="text-lg font-semibold tracking-tight">
                 Add to the backlog
               </h2>
-              <div className="mt-3 flex min-h-24 items-center justify-center overflow-hidden rounded-lg border border-neutral-200 bg-neutral-50">
+              <div className="mt-4 flex min-h-24 items-center justify-center overflow-hidden rounded-xl border border-[color:var(--acn-line)] bg-[color:var(--acn-bg-2)]">
                 {shot.pending ? (
-                  <span className="inline-flex items-center gap-2 text-xs text-neutral-500">
+                  <span className="inline-flex items-center gap-2 text-xs text-[color:var(--acn-muted)]">
                     <Spinner label="Taking a screenshot" />
                     Taking a screenshot
                   </span>
@@ -453,17 +456,17 @@ export default function FeedbackCapture() {
                   // eslint-disable-next-line @next/next/no-img-element -- a data URL preview
                   <img src={shot.url} alt="Screenshot preview" className="max-h-64 w-full object-contain" />
                 ) : (
-                  <span className="px-3 text-xs text-rose-700">
+                  <span className="px-3 text-xs text-[color:var(--acn-danger-ink)]">
                     The screenshot failed ({shot.error}). The note will be saved without one.
                   </span>
                 )}
               </div>
-              <p className="mt-2 truncate text-xs text-neutral-500">
+              <p className="mt-2 truncate font-mono text-[11px] text-[color:var(--acn-muted)]">
                 {scope === "page"
                   ? `Whole page · ${[context?.view, context?.bu, context?.resource].filter(Boolean).join(" · ")}`
                   : targets.map((t) => t.selector).join(", ")}
               </p>
-              <label htmlFor="fb-note" className="mt-4 block text-sm font-medium">
+              <label htmlFor="fb-note" className="acn-label mt-4">
                 What should change?
               </label>
               <textarea
@@ -473,27 +476,27 @@ export default function FeedbackCapture() {
                 onChange={(e) => setNote(e.target.value)}
                 maxLength={MAX_NOTE}
                 rows={4}
-                className="mt-1 w-full resize-y rounded-lg border border-neutral-300 px-3 py-2 text-sm focus:border-[color:var(--acn-purple)] focus:outline-none"
+                className="acn-input resize-y"
               />
               {saveError && (
-                <p role="alert" className="mt-2 text-xs text-rose-700">
+                <p role="alert" className="mt-2 text-xs text-[color:var(--acn-danger-ink)]">
                   {saveError}
                 </p>
               )}
-              <div className="mt-4 flex items-center justify-between gap-3">
-                <span className="text-xs text-neutral-400">Ctrl+Enter to save</span>
-                <div className="flex gap-2">
+              <div className="mt-5 flex items-center justify-between gap-3">
+                <span className="hidden text-xs text-[color:var(--acn-faint)] sm:inline"><kbd className="acn-kbd">Ctrl+Enter</kbd> to save</span>
+                <div className="ml-auto flex gap-2">
                   <button
                     type="button"
                     onClick={close}
-                    className="rounded-lg border border-neutral-300 px-4 py-2 text-sm font-medium hover:border-black"
+                    className="acn-btn acn-btn-secondary"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={saving || !note.trim()}
-                    className="inline-flex items-center gap-2 rounded-lg bg-[color:var(--acn-purple)] px-4 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50"
+                    className="acn-btn acn-btn-primary"
                   >
                     {saving && <Spinner label="Saving" />}
                     {saving ? "Saving…" : "Save to backlog"}
@@ -513,7 +516,7 @@ export default function FeedbackCapture() {
         <div
           id="fb-toast"
           role="status"
-          className="fixed bottom-4 right-4 z-[96] flex items-center gap-3 rounded-xl bg-black px-4 py-3 text-sm text-white shadow-2xl"
+          className="fixed bottom-4 right-4 z-[96] flex max-w-[calc(100vw-2rem)] items-center gap-3 rounded-xl bg-[color:var(--acn-ink)] px-4 py-3 text-sm text-white shadow-[0_16px_48px_-8px_rgba(0,0,0,0.5)]"
         >
           {toast}
           <Link href="/admin#backlog" className="font-semibold text-[color:var(--acn-purple-100)] hover:underline">

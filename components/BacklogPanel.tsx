@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { ArrowDown, ArrowUp, Check, ExternalLink, ImageOff, MessageSquarePlus, Pencil, RotateCcw, Trash2 } from "lucide-react";
 import Spinner from "@/components/Spinner";
+import EmptyState from "@/components/EmptyState";
 import type { ItemDto, Source } from "@/lib/backlog/items";
 
 type Show = "open" | "done" | "all";
@@ -130,89 +132,138 @@ export default function BacklogPanel() {
   }, [ranked, show, sort]);
 
   const openCount = items?.filter((i) => i.status === "open").length ?? 0;
-  const small = "rounded-full border border-neutral-200 px-2.5 py-1 text-xs font-medium text-neutral-700 transition hover:border-black disabled:opacity-40";
+  const doneCount = (items?.length ?? 0) - openCount;
+  const counts: Record<Show, number> = { open: openCount, done: doneCount, all: items?.length ?? 0 };
 
   return (
-    <section id="backlog" className="mt-8 rounded-xl border border-neutral-200 bg-white p-6 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-base font-semibold text-black">Feedback backlog</h2>
-          <p className="mt-1 max-w-prose text-sm text-neutral-600">
-            Press Shift+F12 on any page to add an item. {items ? `${openCount} open of ${items.length}.` : ""}
-            {source?.url && (
-              <>
-                {" "}
-                <a href={source.url} target="_blank" rel="noreferrer" className="text-[color:var(--acn-purple)] hover:underline">
-                  View on GitHub
-                </a>
-              </>
-            )}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <label className="inline-flex items-center gap-1.5">
-            Show
-            <select value={show} onChange={(e) => setShow(e.target.value as Show)} className="rounded-full border border-neutral-200 bg-white px-2 py-1">
-              <option value="open">Open</option>
-              <option value="done">Done</option>
-              <option value="all">All</option>
-            </select>
-          </label>
-          <label className="inline-flex items-center gap-1.5">
-            Sort
-            <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="rounded-full border border-neutral-200 bg-white px-2 py-1">
-              <option value="rank">Backlog order</option>
-              <option value="new">Newest first</option>
-              <option value="old">Oldest first</option>
-            </select>
-          </label>
+    <section id="backlog" aria-labelledby="backlog-heading" className="acn-card overflow-hidden">
+      <div className="flex flex-wrap items-start justify-between gap-4 p-5 sm:p-6">
+        <div className="flex gap-3.5">
+          <span
+            aria-hidden="true"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[color:var(--acn-purple-50)] text-[color:var(--acn-purple)]"
+          >
+            <MessageSquarePlus size={17} />
+          </span>
+          <div>
+            <h2 id="backlog-heading" className="text-base font-semibold text-[color:var(--acn-ink)]">
+              Feedback backlog
+            </h2>
+            <p className="mt-1 max-w-prose text-sm leading-6 text-[color:var(--acn-ink-2)]">
+              Press <kbd className="acn-kbd">Shift+F12</kbd> on any page to add an item.
+              {source?.url && (
+                <>
+                  {" "}
+                  <a
+                    href={source.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 font-medium text-[color:var(--acn-purple)] hover:underline"
+                  >
+                    View on GitHub
+                    <ExternalLink size={12} aria-hidden="true" />
+                  </a>
+                </>
+              )}
+            </p>
+          </div>
         </div>
       </div>
 
+      <div className="flex flex-wrap items-center justify-between gap-2 border-y border-[color:var(--acn-line)] bg-[color:var(--acn-bg)]/60 px-5 py-2.5 sm:px-6">
+        <div role="radiogroup" aria-label="Show" className="acn-segment">
+          {(["open", "done", "all"] as const).map((v) => (
+            <button
+              key={v}
+              type="button"
+              role="radio"
+              aria-checked={show === v}
+              onClick={() => setShow(v)}
+              className="acn-segment-item h-7 text-xs"
+            >
+              {v === "open" ? "Open" : v === "done" ? "Done" : "All"}
+              {items && <span className="tabular-nums text-[color:var(--acn-muted)]">{counts[v]}</span>}
+            </button>
+          ))}
+        </div>
+        <label className="inline-flex items-center gap-2 text-xs text-[color:var(--acn-muted)]">
+          Sort
+          <select
+            value={sort}
+            onChange={(e) => setSort(e.target.value as Sort)}
+            className="acn-input h-8 w-auto cursor-pointer pr-8 text-xs"
+          >
+            <option value="rank">Backlog order</option>
+            <option value="new">Newest first</option>
+            <option value="old">Oldest first</option>
+          </select>
+        </label>
+      </div>
+
       {actionError && (
-        <p role="alert" className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+        <p role="alert" className="mx-5 mt-4 rounded-lg bg-[color:var(--acn-danger-50)] px-3 py-2 text-sm text-[color:var(--acn-danger-ink)] sm:mx-6">
           {actionError}
         </p>
       )}
 
-      <div className="mt-5">
+      <div className="p-3 sm:p-4">
         {loadError ? (
-          <p className="text-sm text-rose-700">{loadError}</p>
+          <p className="p-3 text-sm text-[color:var(--acn-danger-ink)]">{loadError}</p>
         ) : !items ? (
-          <p className="inline-flex items-center gap-2 text-sm text-neutral-500">
+          <p className="inline-flex items-center gap-2 p-3 text-sm text-[color:var(--acn-muted)]">
             <Spinner label="Loading backlog" />
             Loading backlog…
           </p>
         ) : visible.length === 0 ? (
-          <p className="text-sm text-neutral-500">Nothing here.</p>
+          <EmptyState
+            icon={<Check size={18} />}
+            title={show === "open" ? "Nothing open" : "Nothing here"}
+            hint={show === "open" ? "All feedback has been dealt with." : undefined}
+            className="py-8"
+          />
         ) : (
-          <ul className="space-y-3">
+          <ul className="space-y-2">
             {visible.map((i) => {
               const rankIdx = ranked.findIndex((r) => r.id === i.id);
+              const isDone = i.status === "done";
               return (
-                <li key={i.id} className="grid grid-cols-1 gap-4 rounded-lg border border-neutral-200 p-3 sm:grid-cols-[160px_1fr]">
+                <li
+                  key={i.id}
+                  className={`grid grid-cols-1 gap-4 rounded-xl border border-[color:var(--acn-line)] p-3 transition sm:grid-cols-[140px_minmax(0,1fr)] ${
+                    isDone ? "bg-[color:var(--acn-bg)]/70" : "bg-white"
+                  }`}
+                >
                   {i.shot_url ? (
-                    <a href={i.shot_url} target="_blank" rel="noreferrer">
+                    <a href={i.shot_url} target="_blank" rel="noreferrer" className="block self-start overflow-hidden rounded-lg border border-[color:var(--acn-line)]">
                       {/* eslint-disable-next-line @next/next/no-img-element -- auth-protected API image */}
-                      <img src={i.shot_url} alt={`Screenshot for ${i.id}`} loading="lazy" className="w-full rounded-md border border-neutral-200" />
+                      <img src={i.shot_url} alt={`Screenshot for ${i.id}`} loading="lazy" className="w-full transition hover:opacity-90" />
                     </a>
                   ) : (
-                    <div className="flex h-24 items-center justify-center rounded-md border border-dashed border-neutral-200 text-xs text-neutral-400">
+                    <div className="hidden h-20 flex-col items-center justify-center gap-1 rounded-lg bg-[color:var(--acn-bg-2)] text-[11px] text-[color:var(--acn-faint)] sm:flex">
+                      <ImageOff size={16} aria-hidden="true" />
                       No screenshot
                     </div>
                   )}
                   <div className="min-w-0">
-                    <p className="flex flex-wrap items-center gap-2 text-xs text-neutral-500">
-                      <span className="rounded-full bg-neutral-100 px-2 py-0.5 font-medium text-black">{i.id}</span>
+                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[color:var(--acn-muted)]">
+                      <span className="font-mono text-[11px] font-semibold text-[color:var(--acn-ink)]">{i.id}</span>
                       <span
-                        className={`rounded-full px-2 py-0.5 font-medium ${
-                          i.status === "done" ? "bg-[color:var(--acn-success-50)] text-[#00766a]" : "bg-[color:var(--acn-warn-50)] text-[#8a5300]"
+                        className={`inline-flex items-center gap-1 rounded-full px-2 py-px text-[11px] font-medium ${
+                          isDone
+                            ? "bg-[color:var(--acn-success-50)] text-[color:var(--acn-success-ink)]"
+                            : "bg-[color:var(--acn-warn-50)] text-[color:var(--acn-warn-ink)]"
                         }`}
                       >
-                        {i.status === "done" ? "Done" : "Open"}
+                        {isDone ? "Done" : "Open"}
                       </span>
                       <span>{i.scope === "page" ? "Whole page" : "Elements"}</span>
-                      {where(i) && <span>{where(i)}</span>}
+                      {where(i) && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="font-mono text-[11px]">{where(i)}</span>
+                        </>
+                      )}
+                      <span aria-hidden="true">·</span>
                       <span title={i.created_at}>{ago(i.created_at)}</span>
                     </p>
 
@@ -224,12 +275,13 @@ export default function BacklogPanel() {
                           maxLength={5000}
                           rows={3}
                           aria-label={`Edit note for ${i.id}`}
-                          className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm focus:border-[color:var(--acn-purple)] focus:outline-none"
+                          autoFocus
+                          className="acn-input"
                         />
-                        <div className="mt-1 flex gap-2">
+                        <div className="mt-2 flex gap-2">
                           <button
                             type="button"
-                            className={small}
+                            className="acn-btn acn-btn-primary acn-btn-sm"
                             disabled={!editing.note.trim()}
                             onClick={() => {
                               setEditing(null);
@@ -238,77 +290,108 @@ export default function BacklogPanel() {
                           >
                             Save
                           </button>
-                          <button type="button" className={small} onClick={() => setEditing(null)}>
+                          <button type="button" className="acn-btn acn-btn-ghost acn-btn-sm" onClick={() => setEditing(null)}>
                             Cancel
                           </button>
                         </div>
                       </div>
                     ) : (
-                      <p className="mt-2 whitespace-pre-wrap text-sm text-neutral-800">{i.note}</p>
+                      <p className={`mt-1.5 whitespace-pre-wrap text-sm leading-6 ${isDone ? "text-[color:var(--acn-muted)]" : "text-[color:var(--acn-ink)]"}`}>
+                        {i.note}
+                      </p>
                     )}
-                    {i.resolution && <p className="mt-1 text-sm text-[#00766a]">Done: {i.resolution}</p>}
+                    {i.resolution && (
+                      <p className="mt-1 flex items-start gap-1.5 text-sm text-[color:var(--acn-success-ink)]">
+                        <Check size={14} className="mt-1 shrink-0" aria-hidden="true" />
+                        {i.resolution}
+                      </p>
+                    )}
                     {i.targets[0] && (
-                      <p className="mt-1 truncate font-mono text-[11px] text-neutral-400" title={i.targets.map((t) => t.selector).join("\n")}>
+                      <p
+                        className="mt-1 truncate font-mono text-[11px] text-[color:var(--acn-faint)]"
+                        title={i.targets.map((t) => t.selector).join("\n")}
+                      >
                         {i.targets[0].selector}
                         {i.targets.length > 1 ? ` (+${i.targets.length - 1})` : ""}
                       </p>
                     )}
 
-                    <div className="mt-3 flex flex-wrap items-center gap-2">
-                      {busy === i.id && <Spinner label="Saving" />}
+                    <div className="mt-2.5 flex flex-wrap items-center gap-1">
                       <button
                         type="button"
-                        className={small}
+                        className="acn-btn acn-btn-secondary acn-btn-sm"
                         disabled={busy !== null}
-                        onClick={() => patch(i.id, { status: i.status === "done" ? "open" : "done" })}
+                        onClick={() => patch(i.id, { status: isDone ? "open" : "done" })}
                       >
-                        {i.status === "done" ? "Reopen" : "Mark done"}
+                        {isDone ? <RotateCcw size={13} aria-hidden="true" /> : <Check size={13} aria-hidden="true" />}
+                        {isDone ? "Reopen" : "Mark done"}
                       </button>
-                      <button type="button" className={small} disabled={busy !== null} onClick={() => setEditing({ id: i.id, note: i.note })}>
+                      <button
+                        type="button"
+                        className="acn-btn acn-btn-ghost acn-btn-sm"
+                        disabled={busy !== null}
+                        onClick={() => setEditing({ id: i.id, note: i.note })}
+                      >
+                        <Pencil size={13} aria-hidden="true" />
                         Edit
                       </button>
                       {sort === "rank" && (
                         <>
-                          <button type="button" className={small} disabled={busy !== null || rankIdx === 0} onClick={() => move(i.id, -1)} aria-label={`Move ${i.id} up`}>
-                            ↑
+                          <button
+                            type="button"
+                            className="acn-btn acn-btn-ghost acn-btn-sm w-[1.875rem] px-0"
+                            disabled={busy !== null || rankIdx === 0}
+                            onClick={() => move(i.id, -1)}
+                            aria-label={`Move ${i.id} up`}
+                          >
+                            <ArrowUp size={14} />
                           </button>
                           <button
                             type="button"
-                            className={small}
+                            className="acn-btn acn-btn-ghost acn-btn-sm w-[1.875rem] px-0"
                             disabled={busy !== null || rankIdx === ranked.length - 1}
                             onClick={() => move(i.id, 1)}
                             aria-label={`Move ${i.id} down`}
                           >
-                            ↓
+                            <ArrowDown size={14} />
                           </button>
                         </>
                       )}
-                      {confirmDelete === i.id ? (
-                        <span className="inline-flex items-center gap-2 text-xs">
-                          Delete {i.id}?
+                      <span className="ml-auto inline-flex items-center gap-1.5">
+                        {busy === i.id && <Spinner label="Saving" />}
+                        {confirmDelete === i.id ? (
+                          <span className="inline-flex items-center gap-1.5 text-xs text-[color:var(--acn-ink-2)]">
+                            Delete {i.id}?
+                            <button
+                              type="button"
+                              className="acn-btn acn-btn-danger acn-btn-sm"
+                              onClick={() => {
+                                setConfirmDelete(null);
+                                void act(
+                                  i.id,
+                                  (list) => list.filter((x) => x.id !== i.id),
+                                  () => fetch(`/api/backlog/${i.id}`, { method: "DELETE" }),
+                                );
+                              }}
+                            >
+                              Delete
+                            </button>
+                            <button type="button" className="acn-btn acn-btn-ghost acn-btn-sm" onClick={() => setConfirmDelete(null)}>
+                              Keep
+                            </button>
+                          </span>
+                        ) : (
                           <button
                             type="button"
-                            className="rounded-full bg-rose-600 px-2.5 py-1 font-medium text-white hover:bg-rose-700"
-                            onClick={() => {
-                              setConfirmDelete(null);
-                              void act(
-                                i.id,
-                                (list) => list.filter((x) => x.id !== i.id),
-                                () => fetch(`/api/backlog/${i.id}`, { method: "DELETE" }),
-                              );
-                            }}
+                            className="acn-btn acn-btn-ghost acn-btn-sm text-[color:var(--acn-muted)] hover:text-[color:var(--acn-danger-ink)]"
+                            disabled={busy !== null}
+                            onClick={() => setConfirmDelete(i.id)}
+                            aria-label={`Delete ${i.id}`}
                           >
-                            Delete
+                            <Trash2 size={13} aria-hidden="true" />
                           </button>
-                          <button type="button" className={small} onClick={() => setConfirmDelete(null)}>
-                            Keep
-                          </button>
-                        </span>
-                      ) : (
-                        <button type="button" className={`${small} hover:border-rose-600 hover:text-rose-700`} disabled={busy !== null} onClick={() => setConfirmDelete(i.id)}>
-                          Delete
-                        </button>
-                      )}
+                        )}
+                      </span>
                     </div>
                   </div>
                 </li>

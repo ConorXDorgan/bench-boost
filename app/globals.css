@@ -1,38 +1,60 @@
 @import "tailwindcss";
 
 /* ----------------------------------------------------------------
-   Accenture-inspired design tokens (CSS variables only).
-   Components reference these directly via Tailwind arbitrary values
-   like `text-[color:var(--acn-purple)]` or `bg-[var(--acn-purple)]`,
-   so we don't rely on theme-generated utility names.
+   Bench Tool design tokens.
+   Components reference these via Tailwind arbitrary values such as
+   `text-[color:var(--acn-purple)]`, and through the small set of
+   `acn-*` component classes defined further down.
+
+   Purple is the brand accent: primary actions, active/selected state,
+   focus. Everything else is ink on white with neutral greys.
 ---------------------------------------------------------------- */
 
 :root {
   /* Brand */
   --acn-purple: #a100ff;
   --acn-purple-700: #7500c0;
-  --acn-purple-50: #f4e8ff;
+  --acn-purple-50: #f6edff;
   --acn-purple-100: #ead0ff;
 
-  /* Surfaces */
+  /* Ink + surfaces */
   --acn-ink: #0a0a0a;
-  --acn-line: #e5e5e5;
-  --acn-bg: #fafafa;
-  --acn-bg-2: #f5f5f5;
+  --acn-ink-2: #3f3f46; /* secondary text */
+  --acn-muted: #71717a; /* tertiary text, labels */
+  --acn-faint: #a1a1aa; /* placeholders, empty values */
+  --acn-line: #e8e8eb;
+  --acn-line-strong: #d4d4d8;
+  --acn-bg: #f7f7f8;
+  --acn-bg-2: #f1f1f3;
+  --acn-surface: #ffffff;
 
   /* Status */
   --acn-success: #00b5a0;
-  --acn-success-50: #d6f5f0;
+  --acn-success-50: #dcf6f1;
+  --acn-success-ink: #00766a;
   --acn-warn: #f39800;
-  --acn-warn-50: #fff1d6;
+  --acn-warn-50: #fff2db;
+  --acn-warn-ink: #8a5300;
   --acn-neutral: #8c8c95;
-  --acn-neutral-50: #ececef;
+  --acn-neutral-50: #ededf0;
+  --acn-danger: #e11d48;
+  --acn-danger-50: #fff1f3;
+  --acn-danger-ink: #be123c;
+
+  --acn-nav-h: 3.5rem;
+  --acn-shadow-sm: 0 1px 2px rgba(10, 10, 10, 0.04);
+  --acn-shadow-md: 0 4px 16px -4px rgba(10, 10, 10, 0.08), 0 1px 2px rgba(10, 10, 10, 0.04);
+  --acn-shadow-lg: 0 24px 64px -16px rgba(10, 10, 10, 0.28);
 }
 
 @theme inline {
   --font-sans: var(--font-graphik), "Graphik", "Graphik Web", "Inter",
     -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial,
     sans-serif;
+}
+
+html {
+  scroll-padding-top: calc(var(--acn-nav-h) + 1rem);
 }
 
 html,
@@ -47,35 +69,26 @@ body {
     sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  letter-spacing: -0.005em;
+  letter-spacing: -0.006em;
+  font-feature-settings: "cv11", "ss01";
 }
 
-/* Accent rule under section headings */
-.acn-rule {
-  position: relative;
-  padding-bottom: 0.5rem;
-}
-.acn-rule::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  height: 3px;
-  width: 28px;
-  background: var(--acn-purple);
+::selection {
+  background: var(--acn-purple-100);
+  color: var(--acn-ink);
 }
 
 /* Subtle scrollbars */
 * {
   scrollbar-width: thin;
-  scrollbar-color: var(--acn-line) transparent;
+  scrollbar-color: var(--acn-line-strong) transparent;
 }
 *::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 *::-webkit-scrollbar-thumb {
-  background: var(--acn-line);
+  background: var(--acn-line-strong);
   border-radius: 8px;
 }
 *::-webkit-scrollbar-thumb:hover {
@@ -83,9 +96,326 @@ body {
 }
 
 /* Brand focus ring */
-:where(input, select, textarea, button):focus-visible {
+:where(a, input, select, textarea, button, summary, [tabindex]):focus-visible {
   outline: 2px solid var(--acn-purple);
   outline-offset: 2px;
+}
+
+/* ================================================================
+   Component classes
+   Kept in the components layer so Tailwind utilities can override.
+   ================================================================ */
+@layer components {
+  /* Section heading accent: short purple bar above-left of the title */
+  .acn-rule {
+    position: relative;
+    padding-bottom: 0.625rem;
+  }
+  .acn-rule::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 3px;
+    width: 24px;
+    border-radius: 2px;
+    background: var(--acn-purple);
+  }
+
+  .acn-eyebrow {
+    font-size: 11px;
+    line-height: 1rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--acn-muted);
+  }
+
+  .acn-card {
+    background: var(--acn-surface);
+    border: 1px solid var(--acn-line);
+    border-radius: 12px;
+    box-shadow: var(--acn-shadow-sm);
+  }
+
+  /* ---------- Buttons ---------- */
+  .acn-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    height: 2.25rem;
+    padding: 0 0.875rem;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    font-size: 0.875rem;
+    line-height: 1;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background-color 150ms ease,
+      border-color 150ms ease,
+      color 150ms ease,
+      box-shadow 150ms ease;
+  }
+  .acn-btn:disabled,
+  .acn-btn[aria-disabled="true"] {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+  .acn-btn-sm {
+    height: 1.875rem;
+    padding: 0 0.625rem;
+    font-size: 0.8125rem;
+    gap: 0.375rem;
+    border-radius: 7px;
+  }
+  .acn-btn-icon {
+    width: 2.25rem;
+    padding: 0;
+  }
+  .acn-btn-primary {
+    background: var(--acn-purple);
+    color: #fff;
+    box-shadow: 0 1px 2px rgba(117, 0, 192, 0.25);
+  }
+  .acn-btn-primary:not(:disabled):hover {
+    background: var(--acn-purple-700);
+  }
+  .acn-btn-dark {
+    background: var(--acn-ink);
+    color: #fff;
+  }
+  .acn-btn-dark:not(:disabled):hover {
+    background: #27272a;
+  }
+  .acn-btn-secondary {
+    background: var(--acn-surface);
+    color: var(--acn-ink);
+    border-color: var(--acn-line-strong);
+    box-shadow: var(--acn-shadow-sm);
+  }
+  .acn-btn-secondary:not(:disabled):hover {
+    border-color: var(--acn-ink);
+  }
+  .acn-btn-ghost {
+    background: transparent;
+    color: var(--acn-ink-2);
+  }
+  .acn-btn-ghost:not(:disabled):hover {
+    background: var(--acn-bg-2);
+    color: var(--acn-ink);
+  }
+  .acn-btn-danger {
+    background: var(--acn-danger);
+    color: #fff;
+  }
+  .acn-btn-danger:not(:disabled):hover {
+    background: var(--acn-danger-ink);
+  }
+
+  /* ---------- Inputs ---------- */
+  .acn-input {
+    width: 100%;
+    height: 2.25rem;
+    padding: 0 0.75rem;
+    border-radius: 8px;
+    border: 1px solid var(--acn-line-strong);
+    background: var(--acn-surface);
+    color: var(--acn-ink);
+    font-size: 0.875rem;
+    transition:
+      border-color 150ms ease,
+      box-shadow 150ms ease;
+  }
+  textarea.acn-input {
+    height: auto;
+    padding: 0.5rem 0.75rem;
+    line-height: 1.5;
+  }
+  .acn-input::placeholder {
+    color: var(--acn-faint);
+  }
+  .acn-input:hover:not(:disabled) {
+    border-color: var(--acn-faint);
+  }
+  .acn-input:focus,
+  .acn-input:focus-visible {
+    outline: none;
+    border-color: var(--acn-purple);
+    box-shadow: 0 0 0 3px rgba(161, 0, 255, 0.14);
+  }
+  .acn-input:disabled {
+    background: var(--acn-bg-2);
+    cursor: not-allowed;
+  }
+  .acn-label {
+    display: block;
+    margin-bottom: 0.375rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--acn-ink);
+  }
+
+  /* ---------- Filter chip (toggle button / checkbox label / trigger) ---------- */
+  .acn-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    height: 2rem;
+    padding: 0 0.75rem;
+    border-radius: 999px;
+    border: 1px solid var(--acn-line-strong);
+    background: var(--acn-surface);
+    color: var(--acn-ink-2);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    transition:
+      background-color 150ms ease,
+      border-color 150ms ease,
+      color 150ms ease;
+  }
+  .acn-chip:hover {
+    border-color: var(--acn-ink);
+    color: var(--acn-ink);
+  }
+  .acn-chip[aria-pressed="true"],
+  .acn-chip[data-active="true"] {
+    background: var(--acn-purple-50);
+    border-color: var(--acn-purple);
+    color: var(--acn-purple-700);
+  }
+  .acn-chip-count {
+    display: inline-flex;
+    min-width: 1.25rem;
+    height: 1.25rem;
+    align-items: center;
+    justify-content: center;
+    padding: 0 0.375rem;
+    border-radius: 999px;
+    background: var(--acn-bg-2);
+    color: var(--acn-muted);
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .acn-chip[aria-pressed="true"] .acn-chip-count,
+  .acn-chip[data-active="true"] .acn-chip-count {
+    background: var(--acn-purple);
+    color: #fff;
+  }
+
+  /* ---------- Segmented control (radiogroup / tablist) ---------- */
+  .acn-segment {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 10px;
+    background: var(--acn-bg-2);
+    border: 1px solid var(--acn-line);
+  }
+  .acn-segment-item {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    height: 1.875rem;
+    padding: 0 0.75rem;
+    border-radius: 7px;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--acn-muted);
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background-color 150ms ease,
+      color 150ms ease,
+      box-shadow 150ms ease;
+  }
+  .acn-segment-item:hover {
+    color: var(--acn-ink);
+  }
+  .acn-segment-item[aria-checked="true"],
+  .acn-segment-item[aria-selected="true"] {
+    background: var(--acn-surface);
+    color: var(--acn-ink);
+    box-shadow:
+      0 1px 2px rgba(10, 10, 10, 0.08),
+      0 0 0 1px rgba(10, 10, 10, 0.04);
+  }
+
+  /* ---------- Tables ---------- */
+  .acn-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.8125rem;
+  }
+  .acn-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: #fafafb;
+    border-bottom: 1px solid var(--acn-line);
+    padding: 0.625rem 0.75rem;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--acn-muted);
+    white-space: nowrap;
+  }
+  .acn-table tbody td {
+    padding: 0.625rem 0.75rem;
+    border-bottom: 1px solid var(--acn-line);
+    color: var(--acn-ink-2);
+    vertical-align: middle;
+  }
+  .acn-table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+  .acn-table tbody tr[data-clickable="true"] {
+    cursor: pointer;
+    transition: background-color 120ms ease;
+  }
+  .acn-table tbody tr[data-clickable="true"]:hover {
+    background: #fbf8ff;
+  }
+
+  .acn-kbd {
+    display: inline-flex;
+    align-items: center;
+    height: 1.125rem;
+    padding: 0 0.3rem;
+    border-radius: 4px;
+    border: 1px solid currentColor;
+    font-family: inherit;
+    font-size: 10px;
+    line-height: 1;
+    opacity: 0.7;
+  }
+
+  .acn-skeleton {
+    border-radius: 6px;
+    background: linear-gradient(90deg, var(--acn-bg-2) 0%, #fafafb 50%, var(--acn-bg-2) 100%);
+    background-size: 200% 100%;
+    animation: acnShimmer 1.4s ease-in-out infinite;
+  }
+}
+
+@keyframes acnShimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
 }
 
 /* Stat-card number animation */
@@ -103,22 +433,15 @@ body {
   animation: acnFadeUp 0.35s ease-out both;
 }
 
-/* Brand gradient used for avatars and the drawer top strip */
+/* Brand gradient used for avatars */
 .acn-gradient-purple {
-  background-image: linear-gradient(
-    135deg,
-    var(--acn-purple) 0%,
-    var(--acn-purple-700) 100%
-  );
+  background-image: linear-gradient(135deg, var(--acn-purple) 0%, var(--acn-purple-700) 100%);
 }
 
-/* ---------- Resource detail dialog ----------
-   Native <dialog> styling for ResourceDetailDialog. The browser renders
-   the dialog in the top layer when showModal() is called, so positioning
-   is centred against the viewport regardless of any transformed ancestors.
-
-   Open/close animations are driven by transitions + @starting-style +
-   `transition-behavior: allow-discrete` so we don't need any JS timers. */
+/* ---------- Modal dialogs ----------
+   Native <dialog> + showModal(). Open/close animations use transitions,
+   @starting-style and `transition-behavior: allow-discrete`, so no JS
+   timers are needed. */
 
 .acn-dialog {
   border: 0;
@@ -126,25 +449,21 @@ body {
   padding: 0;
   background: transparent;
 
-  /* Centre the dialog in the viewport regardless of content size.
-     `position: fixed; inset: 0; margin: auto` is the classic recipe — the
-     content shrink-wraps because of `width/height: fit-content`, and the
-     equal margins on all sides centre it both horizontally and vertically.
-     We have to set these explicitly because Tailwind's preflight (and our
-     own `max-*: none` overrides above) wipe out the UA defaults. */
+  /* Centre in the viewport regardless of content size. Set explicitly
+     because Tailwind's preflight wipes the UA defaults. */
   position: fixed;
   inset: 0;
   width: fit-content;
   height: fit-content;
   max-width: 100vw;
-  max-height: 100vh;
+  max-height: 100dvh;
   margin: auto;
 
-  /* Closed state — also the "to" state for the exit transition. */
+  /* Closed state, also the "to" state for the exit transition. */
   opacity: 0;
-  transform: scale(0.97) translateY(8px);
+  transform: scale(0.98) translateY(8px);
   transition:
-    opacity 220ms ease-out,
+    opacity 200ms ease-out,
     transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
     overlay 240ms allow-discrete,
     display 240ms allow-discrete;
@@ -158,35 +477,51 @@ body {
 @starting-style {
   .acn-dialog[open] {
     opacity: 0;
-    transform: scale(0.97) translateY(8px);
+    transform: scale(0.98) translateY(8px);
   }
 }
 
 .acn-dialog::backdrop {
-  background-color: rgba(0, 0, 0, 0);
+  background-color: rgba(10, 10, 10, 0);
   backdrop-filter: blur(0);
   transition:
-    background-color 220ms ease-out,
-    backdrop-filter 220ms ease-out,
+    background-color 200ms ease-out,
+    backdrop-filter 200ms ease-out,
     overlay 240ms allow-discrete,
     display 240ms allow-discrete;
 }
 
 .acn-dialog[open]::backdrop {
-  background-color: rgba(0, 0, 0, 0.45);
-  backdrop-filter: blur(4px);
+  background-color: rgba(10, 10, 10, 0.5);
+  backdrop-filter: blur(3px);
 }
 
 @starting-style {
   .acn-dialog[open]::backdrop {
-    background-color: rgba(0, 0, 0, 0);
+    background-color: rgba(10, 10, 10, 0);
     backdrop-filter: blur(0);
   }
 }
 
-/* ---------- AI loader: drawn Accenture chevron ----------
-   A 3-layer "comet" trail of strokes that draw in, hold, then sweep
-   off-screen, leaving the wordmark to scale-pulse beneath. */
+/* Phones: the dialog becomes a bottom sheet */
+@media (max-width: 639px) {
+  .acn-dialog {
+    margin: auto 0 0 0;
+    width: 100vw;
+    transform: translateY(24px);
+  }
+  .acn-dialog[open] {
+    transform: translateY(0);
+  }
+  @starting-style {
+    .acn-dialog[open] {
+      transform: translateY(24px);
+    }
+  }
+}
+
+/* ---------- AI loader: drawn chevron ----------
+   Three layered strokes draw in, hold, then sweep off. */
 
 @keyframes acnLogoDraw {
   0% {
@@ -238,51 +573,6 @@ body {
   animation: acnLogoPulse 2.4s ease-in-out infinite;
 }
 
-@keyframes acnLogoReveal {
-  0% {
-    clip-path: inset(0 100% 0 0);
-    opacity: 0.6;
-  }
-  35% {
-    opacity: 1;
-  }
-  60% {
-    clip-path: inset(0 0 0 0);
-    opacity: 1;
-  }
-  100% {
-    clip-path: inset(0 0 0 0);
-    opacity: 1;
-  }
-}
-.acn-logo-wordmark {
-  animation: acnLogoReveal 2.4s cubic-bezier(0.65, 0, 0.35, 1) both;
-}
-
-@keyframes acnLogoUnderline {
-  0% {
-    transform: scaleX(0);
-    transform-origin: left center;
-    opacity: 0.4;
-  }
-  60% {
-    transform: scaleX(1);
-    transform-origin: left center;
-    opacity: 1;
-  }
-  61% {
-    transform-origin: right center;
-  }
-  100% {
-    transform: scaleX(0);
-    transform-origin: right center;
-    opacity: 0.4;
-  }
-}
-.acn-logo-underline {
-  animation: acnLogoUnderline 2.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
-}
-
 @keyframes acnLogoDot {
   0%,
   100% {
@@ -318,14 +608,15 @@ body {
   animation: acnStatusSwap 2.6s ease-in-out both;
 }
 
-/* ---------- Typewriter cursor ----------
-   Blinking purple caret used by <TypewriterTitle> on the AI hero. */
+/* ---------- Typewriter cursor (TypewriterTitle on the AI hero) ---------- */
 
 @keyframes acnCursorBlink {
-  0%, 49% {
+  0%,
+  49% {
     opacity: 1;
   }
-  50%, 100% {
+  50%,
+  100% {
     opacity: 0;
   }
 }
@@ -341,17 +632,10 @@ body {
 }
 
 /* ---------- Route transition ----------
-   Animates the page content when the user navigates between top-nav
-   destinations. Combined with the persistent TopNav in the root layout,
-   this gives a smooth swap rather than a hard repaint.
-
    IMPORTANT: this wrapper must NOT apply a `transform` (or `filter`,
-   `perspective`, `contain`) at any point in the animation lifecycle.
-   Any non-`none` transform on an ancestor turns it into the containing
-   block for `position: fixed` descendants, which breaks the resource
-   drawer's `fixed inset-0` (it ends up anchored to the page height
-   instead of the viewport, leaving the modal off-screen). Opacity is
-   safe; keep it opacity-only. */
+   `perspective`, `contain`) at any point in the animation. A non-`none`
+   transform on an ancestor becomes the containing block for
+   `position: fixed` descendants. Opacity is safe; keep it opacity-only. */
 
 @keyframes acnRouteIn {
   from {
@@ -362,7 +646,7 @@ body {
   }
 }
 .acn-route-in {
-  animation: acnRouteIn 320ms ease-out both;
+  animation: acnRouteIn 240ms ease-out both;
 }
 
 /* Honour reduced-motion preferences */
@@ -370,18 +654,26 @@ body {
   .acn-fade-up,
   .acn-logo-stroke,
   .acn-logo-pulse,
-  .acn-logo-wordmark,
-  .acn-logo-underline,
   .acn-logo-dot,
   .acn-status-swap,
   .acn-route-in,
-  .acn-typewriter-cursor {
+  .acn-typewriter-cursor,
+  .acn-skeleton {
     animation-duration: 0.001ms !important;
     animation-delay: 0ms !important;
   }
   .acn-dialog,
   .acn-dialog::backdrop {
     transition-duration: 0.001ms !important;
+  }
+  /* These animations end invisible, so switch them off rather than
+     fast-forwarding them: show the chevron drawn and the status text static. */
+  .acn-logo-stroke,
+  .acn-status-swap {
+    animation: none !important;
+  }
+  .acn-logo-stroke {
+    stroke-dashoffset: 0;
   }
 }
 

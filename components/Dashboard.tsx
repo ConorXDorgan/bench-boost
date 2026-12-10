@@ -10,15 +10,12 @@ import {
   type ColumnDef,
   type SortingState,
 } from "@tanstack/react-table";
+import { ArrowDown, ArrowUp, ArrowUpDown, BarChart3, ChevronDown, Download, Search, StickyNote, X } from "lucide-react";
 import type { NoteDto, ResourceListDto, SnapshotDto } from "@/lib/resourceDto";
 import {
   BUCKET_DOT,
   BUCKET_LABEL,
-  BUCKET_PILL,
-  BUCKET_PILL_UNKNOWN,
   BUCKETS,
-  LEVEL_PILL_BY_NUM,
-  LEVEL_PILL_DEFAULT,
   type BucketFilter,
   fmtDate,
   fmtShortDate,
@@ -29,13 +26,17 @@ import {
   parseManagementLevel,
   toggleBucket,
 } from "@/lib/format";
-import { parseSkillString, sortSkillsByLevel } from "@/lib/skills";
+import { SKILL_LEVEL_PILL, NEUTRAL_PILL, parseSkillString, sortSkillsByLevel } from "@/lib/skills";
 import UploadButton from "@/components/UploadButton";
 import Avatar from "@/components/Avatar";
 import MultiSelect from "@/components/MultiSelect";
 import BucketCheckboxes from "@/components/BucketCheckboxes";
 import BusinessUnitToggle, { useBusinessUnit } from "@/components/BusinessUnitToggle";
 import ResourceDetailDialog from "@/components/ResourceDetailDialog";
+import PageHeader from "@/components/PageHeader";
+import StatusPill from "@/components/StatusPill";
+import LevelPill from "@/components/LevelPill";
+import EmptyState from "@/components/EmptyState";
 
 const Charts = dynamic(() => import("@/components/Charts"), {
   ssr: false,
@@ -44,19 +45,32 @@ const Charts = dynamic(() => import("@/components/Charts"), {
 
 function ChartsSkeleton() {
   return (
-    <section
-      aria-hidden="true"
-      className="mb-8 grid grid-cols-1 gap-4 lg:grid-cols-2"
-    >
+    <div aria-hidden="true" className="grid grid-cols-1 gap-3 lg:grid-cols-2">
       {[0, 1, 2, 3].map((i) => (
-        <div
-          key={i}
-          className="h-[330px] animate-pulse rounded-xl border border-neutral-200 bg-white"
-        />
+        <div key={i} className="acn-skeleton h-[300px] rounded-xl" />
       ))}
-    </section>
+    </div>
   );
 }
+
+/** Columns that collapse on narrower desktops so the table stays readable. */
+const COL_CLASS: Record<string, string> = {
+  jobFamily: "hidden xl:table-cell",
+  currentProjectEnd: "hidden xl:table-cell",
+  location: "hidden 2xl:table-cell",
+};
+
+const STAT_BAR: Record<ResourceListDto["bucket"], string> = {
+  available: "bg-[color:var(--acn-success)]",
+  coming: "bg-[color:var(--acn-warn)]",
+  not_available: "bg-[color:var(--acn-neutral)]",
+};
+
+const STAT_SHORT: Record<ResourceListDto["bucket"], string> = {
+  available: "Available",
+  coming: "Coming",
+  not_available: "Not avail.",
+};
 
 interface Props {
   snapshot: SnapshotDto;
@@ -74,7 +88,7 @@ export default function Dashboard({ snapshot, isAdmin, latestNotes }: Props) {
   const [orgUnitFilter, setOrgUnitFilter] = useState<string[]>([]);
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<ResourceListDto | null>(null);
-  const [showCharts, setShowCharts] = useState(true);
+  const [showCharts, setShowCharts] = useState(false);
   const [noteOverrides, setNoteOverrides] = useState<Record<string, NoteDto | null>>({});
   const [sorting, setSorting] = useState<SortingState>([
     { id: "bucket", desc: false },
@@ -112,11 +126,8 @@ export default function Dashboard({ snapshot, isAdmin, latestNotes }: Props) {
   );
 
   /**
-   * Set of resources that satisfy every filter EXCEPT the Career Level pill
-   * row. This is what we count against when rendering the per-level pill
-   * badges — selecting a level shouldn't zero out the other levels'
-   * potential matches; it should reflect what each level would yield given
-   * the other active filters (bucket, search, job family, org unit).
+   * Resources that satisfy every filter EXCEPT career level. The level chips
+   * count against this, so picking a level doesn't zero out the others.
    */
   const filteredIgnoringLevel = useMemo(() => {
     const needle = deferredSearch.trim().toLowerCase();
@@ -130,11 +141,9 @@ export default function Dashboard({ snapshot, isAdmin, latestNotes }: Props) {
   }, [resources, deferredBucket, jobFamilyFilter, orgUnitFilter, deferredSearch]);
 
   /**
-   * Distinct management levels in the snapshot with their CURRENT counts
-   * (after every filter except the Career Level pill row). The option list
-   * itself is keyed off the full snapshot so the row of pills stays stable
-   * when filters narrow the population to zero of a given level — the pill
-   * stays visible, just shows 0.
+   * Distinct management levels in the snapshot with their current counts.
+   * Options come from the full snapshot so chips stay put when a filter
+   * narrows a level to zero.
    */
   const levelOptions = useMemo(() => {
     const order: Array<{ raw: string; num: number | null; title: string; displayTitle: string }> = [];
@@ -191,7 +200,21 @@ export default function Dashboard({ snapshot, isAdmin, latestNotes }: Props) {
         accessorKey: "fullName",
         header: "Name",
         cell: ({ row }) => (
-          <span className="font-semibold text-black">{row.original.fullName}</span>
+          // A real button so rows are reachable by keyboard; the click bubbles to the row.
+          <button
+            type="button"
+            className="-my-1 flex items-center gap-2.5 rounded-md py-1 pr-2 text-left"
+          >
+            <Avatar name={row.original.fullName} />
+            <span className="min-w-0">
+              <span className="block truncate font-medium text-[color:var(--acn-ink)] group-hover:text-[color:var(--acn-purple-700)]">
+                {row.original.fullName}
+              </span>
+              <span className="block truncate text-xs text-[color:var(--acn-muted)]">
+                {row.original.eid}
+              </span>
+            </span>
+          </button>
         ),
       },
       {
@@ -207,22 +230,22 @@ export default function Dashboard({ snapshot, isAdmin, latestNotes }: Props) {
       {
         accessorKey: "orgUnitL4",
         header: "Practice",
-        cell: ({ row }) => (
-          <span className="text-neutral-700">{fmtText(row.original.orgUnitL4)}</span>
-        ),
+        cell: ({ row }) => <span>{fmtText(row.original.orgUnitL4)}</span>,
       },
       {
         accessorKey: "jobFamily",
         header: "Job Family",
         cell: ({ row }) => (
-          <span className="text-neutral-700">{fmtText(row.original.jobFamily)}</span>
+          <span className="line-clamp-2 max-w-48">{fmtText(row.original.jobFamily)}</span>
         ),
       },
       {
         accessorKey: "location",
         header: "Location",
         cell: ({ row }) => (
-          <span className="text-neutral-700">{fmtText(row.original.location)}</span>
+          <span className="whitespace-nowrap" title={row.original.location ?? undefined}>
+            {shortLocation(row.original.location)}
+          </span>
         ),
       },
       {
@@ -230,14 +253,12 @@ export default function Dashboard({ snapshot, isAdmin, latestNotes }: Props) {
         header: "Status",
         cell: ({ row }) => {
           const r = row.original;
-          const cls = r.unknown ? BUCKET_PILL_UNKNOWN : BUCKET_PILL[r.bucket];
           return (
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs ring-1 ring-inset ${cls}`}
-            >
-              <span className={`h-1.5 w-1.5 rounded-full ${BUCKET_DOT[r.bucket]}`} />
-              {formatStatus({ staffableStatus: r.staffableStatus, bucket: r.bucket })}
-            </span>
+            <StatusPill
+              bucket={r.bucket}
+              unknown={r.unknown}
+              label={formatStatus({ staffableStatus: r.staffableStatus, bucket: r.bucket })}
+            />
           );
         },
         sortingFn: (a, b) => {
@@ -250,8 +271,8 @@ export default function Dashboard({ snapshot, isAdmin, latestNotes }: Props) {
         header: "Available",
         accessorFn: (r) => formatAvailableCategory(r.firstStaffableCategory),
         cell: ({ row }) => (
-          <span className="text-neutral-700">
-            {formatAvailableCategory(row.original.firstStaffableCategory)}
+          <span className="block max-w-36 leading-5" title={row.original.firstStaffableCategory ?? undefined}>
+            {shortCategory(row.original.firstStaffableCategory)}
           </span>
         ),
         sortingFn: (a, b) => {
@@ -264,7 +285,7 @@ export default function Dashboard({ snapshot, isAdmin, latestNotes }: Props) {
         accessorKey: "currentProjectEnd",
         header: "Available Date",
         cell: ({ row }) => (
-          <span className="whitespace-nowrap text-neutral-700">
+          <span className="whitespace-nowrap tabular-nums">
             {fmtShortDate(row.original.currentProjectEnd)}
           </span>
         ),
@@ -308,38 +329,38 @@ export default function Dashboard({ snapshot, isAdmin, latestNotes }: Props) {
   });
 
   return (
-    <div className="min-h-screen bg-neutral-50">
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:py-10">
-        {/* ---------- Page hero ---------- */}
-        <section className="mb-8 flex flex-wrap items-end justify-between gap-6">
-          <div>
-            <p className="mb-2 text-xs font-medium uppercase tracking-[0.16em] text-neutral-500">
-              Resource Availability
-            </p>
-            <h1 className="acn-rule text-3xl font-semibold tracking-tight text-black sm:text-4xl">
-              Who&apos;s on the bench
-            </h1>
-            <p className="mt-3 max-w-xl text-sm text-neutral-700">
-              Live view of staffable people across the practice. Click any card to filter; click a
-              row for the full profile.
-            </p>
-          </div>
-          <div className="flex items-start gap-2">
-            <button
-              onClick={() =>
-                downloadCsv(filtered, snapshot.snapshotDate, isAdmin ? notesByEid : null)
-              }
-              className="inline-flex items-center gap-2 rounded-full border border-black/15 bg-white px-4 py-2 text-sm font-medium text-black shadow-sm transition hover:border-black hover:bg-black hover:text-white"
-            >
-              Export CSV
-              <span aria-hidden="true">↓</span>
-            </button>
-            {isAdmin && <UploadButton />}
-          </div>
-        </section>
+    <div className="min-h-screen">
+      <main className="mx-auto max-w-[88rem] px-4 py-6 sm:px-6 lg:py-8">
+        {/* ---------- Header ---------- */}
+        <PageHeader
+          eyebrow={
+            <>
+              Resource availability
+              <span className="mx-1.5 text-[color:var(--acn-line-strong)]">/</span>
+              Snapshot {fmtShortDate(snapshot.snapshotDate)}
+            </>
+          }
+          title="Who's on the bench"
+          description="Click a count to filter by availability. Click a person for their full profile."
+          actions={
+            <>
+              <button
+                type="button"
+                onClick={() =>
+                  downloadCsv(filtered, snapshot.snapshotDate, isAdmin ? notesByEid : null)
+                }
+                className="acn-btn acn-btn-secondary"
+              >
+                <Download size={15} aria-hidden="true" />
+                Export CSV
+              </button>
+              {isAdmin && <UploadButton />}
+            </>
+          }
+        />
 
         {businessUnits.length > 1 && (
-          <div className="mb-4">
+          <div className="mt-6">
             <BusinessUnitToggle
               businessUnits={businessUnits}
               value={businessUnit}
@@ -348,8 +369,8 @@ export default function Dashboard({ snapshot, isAdmin, latestNotes }: Props) {
           </div>
         )}
 
-        {/* ---------- Stat cards ---------- */}
-        <section className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
+        {/* ---------- Stat strip ---------- */}
+        <section aria-label="Availability summary" className="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
           {BUCKETS.map((b) => {
             const included = bucketFilter.includes(b);
             const active = !allBuckets && included;
@@ -358,120 +379,63 @@ export default function Dashboard({ snapshot, isAdmin, latestNotes }: Props) {
             return (
               <button
                 key={b}
+                type="button"
                 onClick={() => setBucketFilter(allBuckets ? [b] : toggleBucket(bucketFilter, b))}
                 aria-pressed={active}
-                className={`group relative overflow-hidden rounded-xl border bg-white p-5 text-left shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition ${
+                title={
+                  allBuckets
+                    ? `Show only ${BUCKET_LABEL[b]}`
+                    : included
+                      ? `Hide ${BUCKET_LABEL[b]}`
+                      : `Show ${BUCKET_LABEL[b]}`
+                }
+                className={`acn-card group relative overflow-hidden p-3 text-left transition sm:p-4 ${
                   active
-                    ? "border-black ring-2 ring-[color:var(--acn-purple)]/15"
-                    : "border-neutral-200 hover:border-black/40 hover:shadow-[0_8px_24px_rgba(161,0,255,0.07)]"
-                } ${allBuckets || included ? "" : "opacity-60"}`}
+                    ? "border-[color:var(--acn-purple)] ring-1 ring-[color:var(--acn-purple)]"
+                    : "hover:border-[color:var(--acn-line-strong)] hover:shadow-[var(--acn-shadow-md)]"
+                } ${allBuckets || included ? "" : "opacity-50"}`}
               >
-                <span
-                  className={`absolute left-0 top-0 h-full w-1 transition ${
-                    active
-                      ? "bg-[color:var(--acn-purple)]"
-                      : "bg-transparent group-hover:bg-[color:var(--acn-purple)]/40"
-                  }`}
-                />
-                <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-neutral-500">
-                  <span className={`h-2 w-2 rounded-full ${BUCKET_DOT[b]}`} />
-                  {BUCKET_LABEL[b]}
-                </div>
-                <div className="mt-3 flex items-baseline gap-3">
-                  <span className="acn-fade-up text-4xl font-semibold tracking-tight tabular-nums text-black">
+                <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--acn-muted)] sm:text-xs">
+                  <span className={`h-2 w-2 shrink-0 rounded-full ${BUCKET_DOT[b]}`} aria-hidden="true" />
+                  <span className="truncate sm:hidden">{STAT_SHORT[b]}</span>
+                  <span className="hidden truncate sm:inline">{BUCKET_LABEL[b]}</span>
+                </span>
+                <span className="mt-1.5 flex items-baseline gap-2 sm:mt-2">
+                  <span
+                    key={count}
+                    className="acn-fade-up text-2xl font-semibold tracking-tight tabular-nums text-[color:var(--acn-ink)] sm:text-3xl"
+                  >
                     {count}
                   </span>
-                  <span className="text-sm text-neutral-500">{pct}%</span>
-                </div>
-                <div className="mt-3 h-1 w-full overflow-hidden rounded-full bg-neutral-100">
-                  <div
-                    className={`h-full transition-all duration-500 ${
-                      b === "available"
-                        ? "bg-[color:var(--acn-success)]"
-                        : b === "coming"
-                          ? "bg-[color:var(--acn-warn)]"
-                          : "bg-[color:var(--acn-neutral)]"
-                    }`}
+                  <span className="text-xs tabular-nums text-[color:var(--acn-muted)] sm:text-sm">{pct}%</span>
+                </span>
+                <span className="mt-2.5 block h-1 w-full overflow-hidden rounded-full bg-[color:var(--acn-bg-2)]">
+                  <span
+                    className={`block h-full rounded-full transition-all duration-500 ${STAT_BAR[b]}`}
                     style={{ width: `${pct}%` }}
                   />
-                </div>
-                <p className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-neutral-500 transition group-hover:text-[color:var(--acn-purple)]">
-                  {allBuckets ? "Filter to this bucket" : included ? "Shown, click to hide" : "Hidden, click to show"}
-                  <span aria-hidden="true">›</span>
-                </p>
+                </span>
               </button>
             );
           })}
         </section>
 
-        {/* ---------- Insights / charts ---------- */}
-        <section className="mb-3 flex items-center justify-between">
-          <h2 className="text-sm font-semibold uppercase tracking-[0.14em] text-neutral-900">
-            Insights
-          </h2>
-          <button
-            type="button"
-            onClick={() => setShowCharts((s) => !s)}
-            className="inline-flex items-center gap-1 text-xs font-medium text-neutral-500 transition hover:text-black"
-          >
-            {showCharts ? "Hide charts" : "Show charts"}
-            <span
-              className={`text-[color:var(--acn-purple)] transition ${showCharts ? "rotate-90" : ""}`}
-              aria-hidden="true"
-            >
-              ›
-            </span>
-          </button>
-        </section>
-        {showCharts && <Charts resources={resources} />}
-
-        {/* ---------- Career Level pill row ---------- */}
-        <section className="mb-4">
-          <h2 className="mb-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-neutral-500">
-            Career Level
-          </h2>
-          <div className="flex flex-wrap gap-2">
-            <LevelFilterPill
-              label="All Levels"
-              count={filteredIgnoringLevel.length}
-              active={levelFilter === "all"}
-              onClick={() => setLevelFilter("all")}
-            />
-            {levelOptions.map((o) => (
-              <LevelFilterPill
-                key={o.raw}
-                label={o.displayTitle}
-                count={o.count}
-                active={levelFilter === o.raw}
-                onClick={() =>
-                  setLevelFilter((current) => (current === o.raw ? "all" : o.raw))
-                }
+        {/* ---------- Filters ---------- */}
+        <section aria-label="Filters" className="acn-card mt-4">
+          <div className="flex flex-wrap items-center gap-2 p-3">
+            <div className="relative w-full sm:w-64">
+              <Search
+                size={15}
+                aria-hidden="true"
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[color:var(--acn-faint)]"
               />
-            ))}
-          </div>
-        </section>
-
-        {/* ---------- Filter bar ---------- */}
-        <div className="mb-4 rounded-xl border border-neutral-200 bg-white p-3 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative w-full sm:w-72">
-              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <circle cx="11" cy="11" r="7" stroke="currentColor" strokeWidth="2" />
-                  <path
-                    d="m20 20-3.5-3.5"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </span>
               <input
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search by name…"
-                className="w-full rounded-full border border-neutral-200 bg-white py-2 pl-9 pr-3 text-sm text-black shadow-sm placeholder:text-neutral-400 focus:border-[color:var(--acn-purple)]"
+                aria-label="Search by name"
+                className="acn-input pl-9"
               />
             </div>
             <MultiSelect
@@ -486,68 +450,131 @@ export default function Dashboard({ snapshot, isAdmin, latestNotes }: Props) {
               selected={orgUnitFilter}
               onChange={setOrgUnitFilter}
             />
-            <BucketCheckboxes selected={bucketFilter} onChange={setBucketFilter} />
-            {activeFilterCount > 0 && (
-              <button
-                type="button"
-                onClick={clearAllFilters}
-                className="ml-auto inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium text-[color:var(--acn-purple)] hover:bg-[color:var(--acn-purple-50)]"
-              >
-                Clear filters
-                <span aria-hidden="true">×</span>
-              </button>
-            )}
+            <span className="mx-1 hidden h-5 w-px bg-[color:var(--acn-line)] lg:block" aria-hidden="true" />
+            {/* On phones the stat strip above is the availability filter. */}
+            <div className="hidden sm:block">
+              <BucketCheckboxes selected={bucketFilter} onChange={setBucketFilter} />
+            </div>
           </div>
+
+          <div className="flex items-center gap-3 border-t border-[color:var(--acn-line)] px-3 py-2.5">
+            <span className="acn-eyebrow shrink-0">Level</span>
+            <div className="-my-1 flex min-w-0 flex-1 gap-1.5 overflow-x-auto py-1">
+              <LevelFilterChip
+                label="All"
+                count={filteredIgnoringLevel.length}
+                active={levelFilter === "all"}
+                onClick={() => setLevelFilter("all")}
+              />
+              {levelOptions.map((o) => (
+                <LevelFilterChip
+                  key={o.raw}
+                  label={o.displayTitle}
+                  title={o.raw}
+                  count={o.count}
+                  active={levelFilter === o.raw}
+                  onClick={() => setLevelFilter((current) => (current === o.raw ? "all" : o.raw))}
+                />
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ---------- Results toolbar ---------- */}
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm text-[color:var(--acn-muted)]" aria-live="polite">
+            Showing <span className="font-semibold text-[color:var(--acn-ink)]">{filtered.length}</span> of{" "}
+            <span className="font-semibold text-[color:var(--acn-ink)]">{total}</span> people
+            {activeFilterCount > 0 && (
+              <>
+                <span className="mx-2 text-[color:var(--acn-line-strong)]">·</span>
+                <button
+                  type="button"
+                  onClick={clearAllFilters}
+                  className="inline-flex items-center gap-1 font-medium text-[color:var(--acn-purple)] hover:underline"
+                >
+                  Clear {activeFilterCount} filter{activeFilterCount === 1 ? "" : "s"}
+                  <X size={13} aria-hidden="true" />
+                </button>
+              </>
+            )}
+          </p>
+          <button
+            type="button"
+            onClick={() => setShowCharts((s) => !s)}
+            aria-expanded={showCharts}
+            aria-controls="bench-insights"
+            className="acn-btn acn-btn-ghost acn-btn-sm"
+          >
+            <BarChart3 size={15} aria-hidden="true" className="text-[color:var(--acn-purple)]" />
+            {showCharts ? "Hide insights" : "Show insights"}
+            <ChevronDown
+              size={14}
+              aria-hidden="true"
+              className={`transition-transform ${showCharts ? "rotate-180" : ""}`}
+            />
+          </button>
         </div>
 
+        {showCharts && (
+          <section id="bench-insights" aria-label="Insights" className="mt-3">
+            <Charts resources={resources} />
+          </section>
+        )}
+
         {/* ---------- Desktop table ---------- */}
-        <div className="hidden overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] md:block">
-          <div className="flex items-center justify-between gap-3 border-b border-neutral-100 bg-neutral-50/60 px-4 py-2.5 text-xs text-neutral-600">
-            <span>
-              Showing <span className="font-semibold text-black">{filtered.length}</span> of{" "}
-              <span className="font-semibold text-black">{total}</span> resources
-            </span>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="min-w-full text-sm">
-              <thead className="bg-neutral-100 text-left text-neutral-500">
+        <div className="acn-card mt-3 hidden overflow-hidden lg:block">
+          <div className="max-h-[calc(100dvh-var(--acn-nav-h)-2rem)] overflow-auto">
+            <table className="acn-table">
+              <thead>
                 {table.getHeaderGroups().map((hg) => (
-                  <tr key={hg.id} className="border-b border-neutral-200">
+                  <tr key={hg.id}>
                     {hg.headers.map((h) => {
                       const sort = h.column.getIsSorted();
+                      const canSort = h.column.getCanSort();
+                      const label = flexRender(h.column.columnDef.header, h.getContext());
                       return (
                         <th
                           key={h.id}
-                          onClick={h.column.getToggleSortingHandler()}
-                          className="cursor-pointer select-none px-4 py-3 text-[11px] font-semibold uppercase tracking-wider transition hover:text-black"
+                          aria-sort={sort === "asc" ? "ascending" : sort === "desc" ? "descending" : undefined}
+                          className={COL_CLASS[h.column.id] ?? ""}
                         >
-                          <span className="inline-flex items-center gap-1.5">
-                            {flexRender(h.column.columnDef.header, h.getContext())}
-                            <span
-                              className={`text-[10px] transition ${
-                                sort
-                                  ? "text-[color:var(--acn-purple)]"
-                                  : "text-neutral-300"
+                          {canSort ? (
+                            <button
+                              type="button"
+                              onClick={h.column.getToggleSortingHandler()}
+                              className={`-mx-1 inline-flex items-center gap-1 rounded px-1 uppercase tracking-[inherit] transition hover:text-[color:var(--acn-ink)] ${
+                                sort ? "text-[color:var(--acn-ink)]" : ""
                               }`}
                             >
-                              {sort === "asc" ? "▲" : sort === "desc" ? "▼" : "↕"}
-                            </span>
-                          </span>
+                              {label}
+                              {sort === "asc" ? (
+                                <ArrowUp size={12} className="text-[color:var(--acn-purple)]" aria-hidden="true" />
+                              ) : sort === "desc" ? (
+                                <ArrowDown size={12} className="text-[color:var(--acn-purple)]" aria-hidden="true" />
+                              ) : (
+                                <ArrowUpDown size={12} className="opacity-40" aria-hidden="true" />
+                              )}
+                            </button>
+                          ) : (
+                            label
+                          )}
                         </th>
                       );
                     })}
                   </tr>
                 ))}
               </thead>
-              <tbody className="divide-y divide-neutral-100">
+              <tbody>
                 {table.getRowModel().rows.map((row) => (
                   <tr
                     key={row.id}
+                    data-clickable="true"
                     onClick={() => setSelected(row.original)}
-                    className="group cursor-pointer transition-colors duration-200 ease-out hover:bg-[color:var(--acn-purple-50)]/50"
+                    className="group"
                   >
                     {row.getVisibleCells().map((cell) => (
-                      <td key={cell.id} className="px-4 py-3 text-neutral-700">
+                      <td key={cell.id} className={COL_CLASS[cell.column.id] ?? ""}>
                         {flexRender(cell.column.columnDef.cell, cell.getContext())}
                       </td>
                     ))}
@@ -555,8 +582,8 @@ export default function Dashboard({ snapshot, isAdmin, latestNotes }: Props) {
                 ))}
                 {table.getRowModel().rows.length === 0 && (
                   <tr>
-                    <td colSpan={columns.length} className="px-4 py-16 text-center">
-                      <EmptyState onClear={clearAllFilters} hasFilters={activeFilterCount > 0} />
+                    <td colSpan={columns.length}>
+                      <NoMatches onClear={clearAllFilters} hasFilters={activeFilterCount > 0} />
                     </td>
                   </tr>
                 )}
@@ -565,58 +592,61 @@ export default function Dashboard({ snapshot, isAdmin, latestNotes }: Props) {
           </div>
         </div>
 
-        {/* ---------- Mobile cards ---------- */}
-        <ul className="space-y-2 md:hidden">
-          {filtered.map((r) => (
-            <li
-              key={r.id}
-              onClick={() => setSelected(r)}
-              className="cursor-pointer rounded-xl border border-neutral-200 bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition hover:border-black/30"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex items-start gap-2.5">
-                  <Avatar name={r.fullName} />
-                  <div>
-                    <p className="font-medium text-black">{r.fullName}</p>
-                    <p className="text-xs text-neutral-500">{fmtText(r.jobFamily)}</p>
-                  </div>
-                </div>
-                <span
-                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs ring-1 ring-inset ${
-                    r.unknown ? BUCKET_PILL_UNKNOWN : BUCKET_PILL[r.bucket]
-                  }`}
+        {/* ---------- Mobile / tablet list ---------- */}
+        <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:hidden">
+          {filtered.map((r) => {
+            const note = isAdmin ? notesByEid[r.eid] : null;
+            return (
+              <li key={r.id}>
+                <button
+                  type="button"
+                  onClick={() => setSelected(r)}
+                  className="acn-card block h-full w-full p-3.5 text-left transition hover:border-[color:var(--acn-line-strong)] active:bg-[color:var(--acn-bg-2)]"
                 >
-                  <span className={`h-1.5 w-1.5 rounded-full ${BUCKET_DOT[r.bucket]}`} />
-                  {BUCKET_LABEL[r.bucket]}
-                </span>
-              </div>
-              <p className="mt-3 text-xs text-neutral-500">
-                First staffable{" "}
-                <span className="font-medium text-neutral-700">
-                  {fmtDate(r.firstStaffableDate)}
-                </span>
-                <span className="mx-1.5">·</span>
-                <span className="text-neutral-700">{fmtText(r.currentProject)}</span>
-              </p>
-            </li>
-          ))}
+                  <span className="flex items-start gap-3">
+                    <Avatar name={r.fullName} />
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-start justify-between gap-2">
+                        <span className="truncate font-medium text-[color:var(--acn-ink)]">{r.fullName}</span>
+                        <StatusPill bucket={r.bucket} unknown={r.unknown} />
+                      </span>
+                      <span className="mt-0.5 block truncate text-xs text-[color:var(--acn-muted)]">
+                        {fmtText(r.jobFamily)}
+                      </span>
+                      <span className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[color:var(--acn-ink-2)]">
+                        <LevelPill raw={r.managementLevel} />
+                        <span>
+                          From <span className="font-medium tabular-nums">{fmtShortDate(r.firstStaffableDate)}</span>
+                        </span>
+                        {r.currentProject && (
+                          <span className="truncate text-[color:var(--acn-muted)]">· {r.currentProject}</span>
+                        )}
+                      </span>
+                      {note && (
+                        <span className="mt-2 flex items-start gap-1.5 text-xs text-[color:var(--acn-ink-2)]">
+                          <StickyNote size={12} className="mt-0.5 shrink-0 text-[color:var(--acn-purple)]" aria-hidden="true" />
+                          <span className="line-clamp-2">{note.body}</span>
+                        </span>
+                      )}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
           {filtered.length === 0 && (
-            <li className="rounded-xl border border-dashed border-neutral-200 p-8 text-center">
-              <EmptyState onClear={clearAllFilters} hasFilters={activeFilterCount > 0} />
+            <li className="acn-card sm:col-span-2">
+              <NoMatches onClear={clearAllFilters} hasFilters={activeFilterCount > 0} />
             </li>
           )}
         </ul>
 
-        <footer className="mt-12 flex flex-wrap items-center justify-between gap-2 border-t border-neutral-200 pt-6 text-xs text-neutral-500">
+        <footer className="mt-10 flex flex-wrap items-center justify-between gap-2 border-t border-[color:var(--acn-line)] pt-5 text-xs text-[color:var(--acn-muted)]">
           <p>
             Last ingested{" "}
-            <span className="font-medium text-neutral-700">{fmtDate(snapshot.ingestedAt)}</span>
+            <span className="font-medium tabular-nums text-[color:var(--acn-ink-2)]">{fmtDate(snapshot.ingestedAt)}</span>
           </p>
-          <p className="inline-flex items-center gap-1">
-            Bench Tool
-            <span className="text-[color:var(--acn-purple)]">›</span>
-            Accenture
-          </p>
+          <p>Bench Tool · Accenture</p>
         </footer>
       </main>
 
@@ -632,6 +662,18 @@ export default function Dashboard({ snapshot, isAdmin, latestNotes }: Props) {
 
 /* ----------------------- subcomponents ----------------------- */
 
+/** "Dublin, 1 Grand Canal Square" → "Dublin" (full value goes in the tooltip). */
+function shortLocation(location: string | null): string {
+  if (!location) return "—";
+  return location.split(",")[0].trim() || location;
+}
+
+/** Compact version of the availability category for the table cell. */
+function shortCategory(raw: string | null): string {
+  const s = formatAvailableCategory(raw);
+  return s.replace(/^Resource\s+Now\s+Staffable\s*/i, "Now · ");
+}
+
 function uniqueSorted(values: (string | null)[]): string[] {
   const set = new Set<string>();
   for (const v of values) {
@@ -640,17 +682,16 @@ function uniqueSorted(values: (string | null)[]): string[] {
   return Array.from(set).sort((a, b) => a.localeCompare(b));
 }
 
-/**
- * Pill button used in the "Career Level" filter row. Acts like a single-
- * select radio — clicking the same pill again deselects (returns to All).
- */
-function LevelFilterPill({
+/** Single-select level chip; clicking the active chip again returns to All. */
+function LevelFilterChip({
   label,
+  title,
   count,
   active,
   onClick,
 }: {
   label: string;
+  title?: string;
   count: number;
   active: boolean;
   onClick: () => void;
@@ -660,63 +701,31 @@ function LevelFilterPill({
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-sm font-medium transition ${
-        active
-          ? "border-[color:var(--acn-purple)] bg-[color:var(--acn-purple)] text-white shadow-sm"
-          : "border-neutral-200 bg-white text-black hover:border-black/40"
-      }`}
+      title={title}
+      className={`acn-chip shrink-0 ${count === 0 && !active ? "opacity-50" : ""}`}
     >
       {label}
-      <span
-        className={`inline-flex h-5 min-w-6 items-center justify-center rounded-full px-1.5 text-[10px] font-semibold tabular-nums ${
-          active ? "bg-white/25 text-white" : "bg-neutral-100 text-neutral-600"
-        }`}
-      >
-        {count}
-      </span>
+      <span className="acn-chip-count">{count}</span>
     </button>
   );
 }
 
-/**
- * Coloured pill for an Accenture management level — keyed by the numeric
- * level so the title text can vary (e.g. "Manager" vs "Manager II") while
- * the colour stays stable.
- */
-function LevelPill({ raw }: { raw: string | null }) {
-  if (!raw) return <span className="text-neutral-400">—</span>;
-  const { num, title } = parseManagementLevel(raw);
-  const colours = num != null ? LEVEL_PILL_BY_NUM[num] : undefined;
-  return (
-    <span
-      className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${
-        colours ?? LEVEL_PILL_DEFAULT
-      }`}
-      title={raw}
-    >
-      {formatLevelTitle(title)}
-    </span>
-  );
-}
-
-/**
- * Compact top-N skills summary for the Key Skills column. Sorts by
- * proficiency so the Master/Expert/Advanced entries surface first, and
- * shows a small "+N more" indicator when truncated.
- */
+/** Top three skills by proficiency, with a "+N" overflow badge. */
 function KeySkillsCell({ raw }: { raw: string | null }) {
   const skills = sortSkillsByLevel(parseSkillString(raw));
   if (skills.length === 0) {
-    return <span className="text-neutral-400">—</span>;
+    return <span className="text-[color:var(--acn-faint)]">—</span>;
   }
   const top = skills.slice(0, 3);
   const overflow = skills.length - top.length;
   return (
-    <div className="flex flex-wrap gap-1">
+    <div className="flex min-w-40 max-w-56 flex-wrap gap-1">
       {top.map((s, i) => (
         <span
           key={`${s.name}-${i}`}
-          className="inline-flex items-center rounded-md border border-neutral-200 bg-white px-2 py-0.5 text-[11px] text-neutral-700"
+          className={`inline-flex items-center whitespace-nowrap rounded-md px-1.5 py-0.5 text-[11px] font-medium ring-1 ring-inset ${
+            s.level ? SKILL_LEVEL_PILL[s.level] : NEUTRAL_PILL
+          }`}
           title={s.level ? `${s.name} — ${s.level}` : s.name}
         >
           {s.name}
@@ -724,8 +733,8 @@ function KeySkillsCell({ raw }: { raw: string | null }) {
       ))}
       {overflow > 0 && (
         <span
-          className="inline-flex items-center rounded-md bg-neutral-100 px-2 py-0.5 text-[11px] text-neutral-500"
-          title={`${overflow} more skill${overflow === 1 ? "" : "s"}`}
+          className="inline-flex items-center rounded-md px-1.5 py-0.5 text-[11px] font-medium text-[color:var(--acn-muted)]"
+          title={skills.slice(3).map((s) => s.name).join(", ")}
         >
           +{overflow}
         </span>
@@ -735,10 +744,10 @@ function KeySkillsCell({ raw }: { raw: string | null }) {
 }
 
 function LatestNoteCell({ note }: { note: NoteDto | null }) {
-  if (!note) return <span className="text-neutral-400">—</span>;
+  if (!note) return <span className="text-[color:var(--acn-faint)]">—</span>;
   return (
     <span
-      className="line-clamp-2 block max-w-56 text-xs text-neutral-700"
+      className="line-clamp-2 block max-w-56 text-xs leading-5"
       title={`${note.body}\n— ${note.authorName}, ${fmtDate(note.createdAt)}`}
     >
       {note.body}
@@ -746,26 +755,19 @@ function LatestNoteCell({ note }: { note: NoteDto | null }) {
   );
 }
 
-function EmptyState({ onClear, hasFilters }: { onClear: () => void; hasFilters: boolean }) {
+function NoMatches({ onClear, hasFilters }: { onClear: () => void; hasFilters: boolean }) {
   return (
-    <div className="flex flex-col items-center gap-2 text-neutral-500">
-      <span
-        aria-hidden="true"
-        className="flex h-10 w-10 items-center justify-center rounded-full bg-[color:var(--acn-purple-50)] text-[color:var(--acn-purple)]"
-      >
-        ›
-      </span>
-      <p className="text-sm">No matching resources.</p>
-      {hasFilters && (
-        <button
-          type="button"
-          onClick={onClear}
-          className="text-xs font-medium text-[color:var(--acn-purple)] hover:underline"
-        >
-          Clear filters
-        </button>
-      )}
-    </div>
+    <EmptyState
+      title="No matching people"
+      hint={hasFilters ? "Try removing a filter or checking the spelling of the name." : undefined}
+      action={
+        hasFilters ? (
+          <button type="button" onClick={onClear} className="acn-btn acn-btn-secondary acn-btn-sm">
+            Clear filters
+          </button>
+        ) : undefined
+      }
+    />
   );
 }
 

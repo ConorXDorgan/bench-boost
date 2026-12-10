@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AlertTriangle, ArrowRight, Check, ExternalLink, FileText, Mail, Paperclip, RotateCcw, Sparkles, X } from "lucide-react";
 import AccentureLogoLoader from "@/components/AccentureLogoLoader";
 import Avatar from "@/components/Avatar";
 import Spinner from "@/components/Spinner";
@@ -129,8 +130,12 @@ export default function AIAssistant({ snapshotDate, benchSize }: Props) {
   };
 
   return (
-    <div className="flex min-h-[calc(100vh-3.5rem)] flex-col bg-neutral-50">
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center px-4 py-10 sm:px-6">
+    <div className="min-h-[calc(100dvh-var(--acn-nav-h))]">
+      <main
+        className={`mx-auto flex w-full max-w-3xl flex-col px-4 sm:px-6 ${
+          status === "idle" ? "min-h-[calc(100dvh-var(--acn-nav-h))] justify-center py-10" : "py-6 lg:py-8"
+        }`}
+      >
         {status === "idle" && (
           <Hero
             snapshotDate={snapshotDate}
@@ -138,9 +143,8 @@ export default function AIAssistant({ snapshotDate, benchSize }: Props) {
             disabled={benchSize === 0}
             input={input}
             setInput={(v) => {
-              // If the user starts editing the textarea, the file chip
-              // remains as provenance — but a manual clear should clear
-              // both. We only auto-clear the chip when input is wiped.
+              // The file chip stays as provenance while editing; it only
+              // clears when the textarea is emptied.
               setInput(v);
               if (v.length === 0) setAttachedFile(null);
             }}
@@ -166,14 +170,9 @@ export default function AIAssistant({ snapshotDate, benchSize }: Props) {
         )}
 
         {status === "loading" && (
-          <div className="w-full max-w-xl">
-            <div className="rounded-2xl border border-neutral-200 bg-white px-6 py-8 shadow-sm">
-              <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.16em] text-neutral-500">
-                Your brief
-              </p>
-              <p className="whitespace-pre-wrap text-sm text-black">{submittedBrief}</p>
-            </div>
-            <div className="mt-4 rounded-2xl border border-neutral-200 bg-white shadow-sm">
+          <div className="space-y-3">
+            <BriefCard brief={submittedBrief} />
+            <div className="acn-card">
               <AccentureLogoLoader />
             </div>
           </div>
@@ -184,26 +183,43 @@ export default function AIAssistant({ snapshotDate, benchSize }: Props) {
         )}
 
         {status === "error" && (
-          <div className="w-full max-w-xl rounded-2xl border border-rose-200 bg-rose-50 p-6 text-rose-900 shadow-sm">
-            <p className="text-sm font-semibold">The AI couldn&apos;t respond</p>
-            <p className="mt-1 text-sm">{errorMsg}</p>
-            <div className="mt-4 flex gap-2">
-              <button
-                onClick={() => submit()}
-                className="rounded-full bg-black px-4 py-1.5 text-xs font-medium text-white transition hover:bg-[color:var(--acn-purple)]"
-              >
-                Try again
-              </button>
-              <button
-                onClick={reset}
-                className="rounded-full border border-rose-300 px-4 py-1.5 text-xs font-medium text-rose-900 hover:bg-white"
-              >
-                Edit brief
-              </button>
+          <div className="space-y-3">
+            <BriefCard brief={submittedBrief} />
+            <div role="alert" className="rounded-xl border border-rose-200 bg-[color:var(--acn-danger-50)] p-5">
+              <p className="flex items-center gap-2 text-sm font-semibold text-[color:var(--acn-danger-ink)]">
+                <AlertTriangle size={16} aria-hidden="true" />
+                The AI couldn&apos;t respond
+              </p>
+              <p className="mt-1 text-sm text-rose-900/80">{errorMsg}</p>
+              <div className="mt-4 flex gap-2">
+                <button onClick={() => submit()} className="acn-btn acn-btn-dark acn-btn-sm">
+                  <RotateCcw size={13} aria-hidden="true" />
+                  Try again
+                </button>
+                <button onClick={reset} className="acn-btn acn-btn-secondary acn-btn-sm">
+                  Edit brief
+                </button>
+              </div>
             </div>
           </div>
         )}
       </main>
+    </div>
+  );
+}
+
+function BriefCard({ brief, onReset }: { brief: string; onReset?: () => void }) {
+  return (
+    <div className="acn-card flex items-start justify-between gap-4 px-5 py-4">
+      <div className="min-w-0">
+        <p className="acn-eyebrow">Your brief</p>
+        <p className="mt-1.5 line-clamp-4 whitespace-pre-wrap text-sm leading-6 text-[color:var(--acn-ink)]">{brief}</p>
+      </div>
+      {onReset && (
+        <button onClick={onReset} className="acn-btn acn-btn-secondary acn-btn-sm shrink-0">
+          New search
+        </button>
+      )}
     </div>
   );
 }
@@ -245,33 +261,20 @@ function Hero({
 }) {
   return (
     <div className="flex w-full flex-col items-center text-center">
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3 py-1 text-[11px] font-medium uppercase tracking-[0.14em] text-neutral-600 shadow-sm">
-        <span className="h-1.5 w-1.5 rounded-full bg-[color:var(--acn-purple)]" />
-        AI Staffing Assistant
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-[color:var(--acn-purple-50)] px-3 py-1 text-xs font-medium text-[color:var(--acn-purple-700)]">
+        <Sparkles size={13} aria-hidden="true" />
+        AI staffing assistant
       </span>
-      <p className="mt-3 text-[11px] text-neutral-500">
-        {benchSize > 0 ? (
-          <>
-            Snapshot{" "}
-            <span className="font-medium text-neutral-800">{snapshotDate ?? "—"}</span>
-            <span className="mx-1.5 text-neutral-300">·</span>
-            <span className="font-medium text-neutral-800">{benchSize.toLocaleString()}</span>{" "}
-            staffable people
-          </>
-        ) : (
-          <>No bench snapshot loaded</>
-        )}
-      </p>
 
       <TypewriterTitle
         text="Who do you need to staff"
         highlight="?"
-        className="mt-6 text-4xl font-semibold tracking-tight text-black sm:text-5xl"
+        className="mt-5 text-3xl font-semibold tracking-tight text-[color:var(--acn-ink)] sm:text-[2.75rem] sm:leading-tight"
         highlightClassName="text-[color:var(--acn-purple)]"
       />
-      <p className="mt-4 max-w-xl text-sm text-neutral-600 sm:text-base">
-        Describe the role, the client context, and any must-have skills. The AI will read the
-        current bench, weigh skills, availability and seniority, and recommend the best fits.
+      <p className="mt-3 max-w-lg text-sm leading-6 text-[color:var(--acn-ink-2)] sm:text-[15px]">
+        Describe the role, client and must-have skills. The assistant reads the current bench and
+        ranks the best fits by skills, availability and level.
       </p>
 
       <form
@@ -279,95 +282,107 @@ function Hero({
           e.preventDefault();
           if (canSubmit) onSubmit();
         }}
-        className="mt-8 w-full max-w-2xl"
+        className="mt-8 w-full"
       >
         <div
-          className={`group relative overflow-hidden rounded-2xl border bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition focus-within:border-[color:var(--acn-purple)] focus-within:shadow-[0_8px_30px_rgba(161,0,255,0.08)] ${
-            disabled ? "border-neutral-200 opacity-60" : "border-neutral-200"
+          className={`overflow-hidden rounded-2xl border bg-white text-left shadow-[var(--acn-shadow-md)] transition focus-within:border-[color:var(--acn-purple)] focus-within:shadow-[0_0_0_4px_rgba(161,0,255,0.10),var(--acn-shadow-md)] ${
+            disabled ? "border-[color:var(--acn-line)] opacity-60" : "border-[color:var(--acn-line-strong)]"
           }`}
         >
           {attachedFile && (
-            <div className="flex items-center gap-2 border-b border-neutral-100 bg-[color:var(--acn-purple-50)]/40 px-4 py-2 text-left text-xs text-neutral-700">
-              <FileIcon />
+            <div className="flex items-center gap-2 border-b border-[color:var(--acn-line)] bg-[color:var(--acn-purple-50)]/50 px-4 py-2 text-xs text-[color:var(--acn-ink-2)]">
+              <FileText size={14} className="shrink-0 text-[color:var(--acn-purple)]" aria-hidden="true" />
               <span className="truncate">
-                Loaded from{" "}
-                <span className="font-medium text-black">{attachedFile.name}</span>
-                <span className="text-neutral-500">
-                  {" "}
-                  · {attachedFile.chars.toLocaleString()} chars
-                </span>
+                Loaded from <span className="font-medium text-[color:var(--acn-ink)]">{attachedFile.name}</span>
+                <span className="text-[color:var(--acn-muted)]"> · {attachedFile.chars.toLocaleString()} chars</span>
                 {attachedFile.truncated && (
-                  <span className="text-amber-700"> · truncated to 50k chars</span>
+                  <span className="text-[color:var(--acn-warn-ink)]"> · truncated to 50k chars</span>
                 )}
               </span>
               <button
                 type="button"
                 onClick={onClearFile}
-                className="ml-auto rounded-full p-1 text-neutral-500 transition hover:bg-white hover:text-black"
+                className="ml-auto rounded-md p-1 text-[color:var(--acn-muted)] transition hover:bg-white hover:text-[color:var(--acn-ink)]"
                 aria-label="Remove attached file"
               >
-                ×
+                <X size={14} />
               </button>
             </div>
           )}
 
+          <label htmlFor="ai-brief" className="sr-only">
+            Staffing brief
+          </label>
           <textarea
+            id="ai-brief"
             ref={textareaRef}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={onKeyDown}
             disabled={disabled}
-            rows={5}
+            rows={4}
             placeholder={
               disabled
                 ? "Seed or upload a bench workbook first."
-                : "Describe the role, paste a job spec, or upload a PDF/Word doc below."
+                : "e.g. Senior data engineer for an Azure data platform build, Dublin, starting January…"
             }
-            className="block max-h-72 min-h-[8rem] w-full resize-y bg-transparent px-5 py-4 text-left text-sm text-black placeholder:text-neutral-400 focus:outline-none"
+            className="block max-h-72 min-h-[7.5rem] w-full resize-y bg-transparent px-5 py-4 text-[15px] leading-6 text-[color:var(--acn-ink)] placeholder:text-[color:var(--acn-faint)] focus:outline-none"
           />
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-100 bg-neutral-50/60 px-3 py-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-3 px-3 pb-3">
             <FileUploadButton
               disabled={disabled || extracting}
               extracting={extracting}
               hasFile={Boolean(attachedFile)}
               onPickFile={onUpload}
             />
-            <div className="flex items-center gap-2">
-              <span className="hidden text-[11px] text-neutral-400 sm:inline">
-                ⌘/Ctrl + Enter
+            <div className="flex items-center gap-3">
+              <span className="hidden text-[11px] text-[color:var(--acn-faint)] sm:inline">
+                <kbd className="acn-kbd">⌘/Ctrl</kbd> + <kbd className="acn-kbd">Enter</kbd>
               </span>
-              <button
-                type="submit"
-                disabled={!canSubmit}
-                className="inline-flex items-center gap-1.5 rounded-full bg-black px-4 py-1.5 text-xs font-medium text-white transition hover:bg-[color:var(--acn-purple)] disabled:cursor-not-allowed disabled:bg-neutral-300"
-              >
+              <button type="submit" disabled={!canSubmit} className="acn-btn acn-btn-primary">
                 Find candidates
-                <span aria-hidden="true">›</span>
+                <ArrowRight size={15} aria-hidden="true" />
               </button>
             </div>
           </div>
         </div>
 
         {extractError && (
-          <p className="mt-2 text-left text-xs text-rose-700">{extractError}</p>
+          <p role="alert" className="mt-2 text-left text-xs text-[color:var(--acn-danger-ink)]">
+            {extractError}
+          </p>
         )}
 
+        <p className="mt-3 text-xs text-[color:var(--acn-muted)]">
+          {benchSize > 0 ? (
+            <>
+              Searching <span className="font-medium text-[color:var(--acn-ink-2)]">{benchSize.toLocaleString()}</span>{" "}
+              staffable people · snapshot{" "}
+              <span className="font-medium tabular-nums text-[color:var(--acn-ink-2)]">{snapshotDate ?? "—"}</span>
+            </>
+          ) : (
+            <>No bench snapshot loaded</>
+          )}
+        </p>
+
         {!disabled && !attachedFile && input.length === 0 && (
-          <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
-            <span className="text-[11px] uppercase tracking-wider text-neutral-500">
-              Try
-            </span>
-            {SUGGESTIONS.map((s) => (
-              <button
-                type="button"
-                key={s}
-                onClick={() => onPickSuggestion(s)}
-                className="max-w-xs truncate rounded-full border border-neutral-200 bg-white px-3 py-1 text-xs text-neutral-700 shadow-sm transition hover:border-[color:var(--acn-purple)] hover:text-[color:var(--acn-purple)]"
-                title={s}
-              >
-                {s}
-              </button>
-            ))}
+          <div className="mt-8 text-left">
+            <p className="acn-eyebrow mb-2.5 text-center">Try an example</p>
+            <div className="grid gap-2 sm:grid-cols-3">
+              {SUGGESTIONS.map((s) => (
+                <button
+                  type="button"
+                  key={s}
+                  onClick={() => onPickSuggestion(s)}
+                  className="group rounded-xl border border-[color:var(--acn-line)] bg-white p-3 text-left text-xs leading-5 text-[color:var(--acn-ink-2)] transition hover:border-[color:var(--acn-purple)] hover:shadow-[var(--acn-shadow-md)]"
+                >
+                  <span className="line-clamp-3">{s}</span>
+                  <span className="mt-2 inline-flex items-center gap-1 font-medium text-[color:var(--acn-purple)] opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100">
+                    Use this <ArrowRight size={12} aria-hidden="true" />
+                  </span>
+                </button>
+              ))}
+            </div>
           </div>
         )}
       </form>
@@ -387,45 +402,40 @@ function ResultView({
   onReset: () => void;
 }) {
   return (
-    <div className="w-full max-w-3xl space-y-5">
-      <div className="rounded-2xl border border-neutral-200 bg-white px-6 py-5 shadow-sm">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-neutral-500">
-              Your brief
-            </p>
-            <p className="mt-1 whitespace-pre-wrap text-sm text-black">{brief}</p>
-          </div>
-          <button
-            onClick={onReset}
-            className="shrink-0 rounded-full border border-neutral-200 px-3 py-1.5 text-xs font-medium text-black transition hover:border-[color:var(--acn-purple)] hover:text-[color:var(--acn-purple)]"
-          >
-            New search
-          </button>
-        </div>
-      </div>
+    <div className="w-full space-y-3">
+      <BriefCard brief={brief} onReset={onReset} />
 
-      <div className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
-        <h2 className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-neutral-900">
-          <span className="h-px w-4 bg-[color:var(--acn-purple)]" />
+      <div className="acn-card p-5">
+        <h2 className="acn-eyebrow flex items-center gap-1.5 text-[color:var(--acn-ink)]">
+          <Sparkles size={13} className="text-[color:var(--acn-purple)]" aria-hidden="true" />
           Summary
         </h2>
-        <p className="mt-2 text-sm text-neutral-700">{response.summary}</p>
+        <p className="mt-2 text-sm leading-6 text-[color:var(--acn-ink-2)]">{response.summary}</p>
 
         {response.noFitNote && (
-          <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-            <strong className="font-semibold">Heads up: </strong>
-            {response.noFitNote}
+          <div className="mt-4 flex items-start gap-2 rounded-lg border border-amber-200 bg-[color:var(--acn-warn-50)] p-3 text-xs leading-5 text-[color:var(--acn-warn-ink)]">
+            <AlertTriangle size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
+            <p>
+              <strong className="font-semibold">Heads up: </strong>
+              {response.noFitNote}
+            </p>
           </div>
         )}
       </div>
 
       {response.candidates.length > 0 && (
-        <div className="space-y-3">
-          {response.candidates.map((c, i) => (
-            <CandidateCard key={c.eid + i} index={i + 1} candidate={c} />
-          ))}
-        </div>
+        <>
+          <p className="px-1 pt-2 text-sm text-[color:var(--acn-muted)]">
+            {response.candidates.length} candidate{response.candidates.length === 1 ? "" : "s"}, best fit first
+          </p>
+          <ol className="space-y-3">
+            {response.candidates.map((c, i) => (
+              <li key={c.eid + i}>
+                <CandidateCard index={i + 1} candidate={c} />
+              </li>
+            ))}
+          </ol>
+        </>
       )}
     </div>
   );
@@ -440,38 +450,37 @@ function CandidateCard({
 }) {
   const score = Math.max(0, Math.min(100, candidate.fitScore || 0));
   return (
-    <article className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition hover:shadow-[0_8px_24px_rgba(161,0,255,0.06)]">
-      <div className="flex flex-wrap items-start justify-between gap-4 p-5">
-        <div className="flex items-start gap-3">
-          <Avatar name={candidate.name} size="md" />
-          <div>
-            <p className="text-[11px] font-medium uppercase tracking-wider text-neutral-500">
-              #{index}
-            </p>
-            <h3 className="text-base font-semibold tracking-tight text-black">{candidate.name}</h3>
-            <p className="mt-0.5 text-xs text-neutral-500">
-              {candidate.eid}
-              {candidate.managementLevel ? ` · ${candidate.managementLevel}` : ""}
-              {candidate.jobFamily ? ` · ${candidate.jobFamily}` : ""}
-            </p>
-          </div>
+    <article className="acn-card overflow-hidden transition hover:shadow-[var(--acn-shadow-md)]">
+      <div className="flex items-start gap-4 p-5">
+        <div className="relative shrink-0">
+          <Avatar name={candidate.name} size="lg" />
+          <span className="absolute -bottom-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[color:var(--acn-ink)] px-1 text-[10px] font-semibold text-white ring-2 ring-white">
+            {index}
+          </span>
+        </div>
+        <div className="min-w-0 flex-1">
+          <h3 className="text-base font-semibold tracking-tight text-[color:var(--acn-ink)]">{candidate.name}</h3>
+          <p className="mt-0.5 text-xs text-[color:var(--acn-muted)]">
+            {candidate.eid}
+            {candidate.managementLevel ? ` · ${candidate.managementLevel}` : ""}
+            {candidate.jobFamily ? ` · ${candidate.jobFamily}` : ""}
+          </p>
         </div>
         <FitScore score={score} />
       </div>
+      <p className="-mt-2 px-5 pb-4 text-sm leading-6 text-[color:var(--acn-ink-2)] sm:pl-[5.25rem]">
+        {candidate.reasoning}
+      </p>
 
-      <div className="border-t border-neutral-100 px-5 py-4 text-sm">
-        <p className="text-neutral-700">{candidate.reasoning}</p>
-
-        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+      {(candidate.strengths.length > 0 || candidate.caveats.length > 0) && (
+        <div className="grid grid-cols-1 gap-4 px-5 pb-4 sm:grid-cols-2 sm:pl-[5.25rem]">
           {candidate.strengths.length > 0 && (
             <div>
-              <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-neutral-500">
-                Strengths
-              </p>
+              <p className="mb-1.5 text-xs font-semibold text-[color:var(--acn-ink)]">Strengths</p>
               <ul className="space-y-1">
                 {candidate.strengths.map((s, i) => (
-                  <li key={i} className="flex items-start gap-2 text-xs text-neutral-700">
-                    <span className="mt-1 inline-block h-1 w-1 shrink-0 rounded-full bg-[color:var(--acn-purple)]" />
+                  <li key={i} className="flex items-start gap-2 text-xs leading-5 text-[color:var(--acn-ink-2)]">
+                    <Check size={13} className="mt-0.5 shrink-0 text-[color:var(--acn-success)]" strokeWidth={2.5} aria-hidden="true" />
                     {s}
                   </li>
                 ))}
@@ -480,13 +489,11 @@ function CandidateCard({
           )}
           {candidate.caveats.length > 0 && (
             <div>
-              <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-neutral-500">
-                Caveats
-              </p>
+              <p className="mb-1.5 text-xs font-semibold text-[color:var(--acn-ink)]">Caveats</p>
               <ul className="space-y-1">
                 {candidate.caveats.map((s, i) => (
-                  <li key={i} className="flex items-start gap-2 text-xs text-neutral-700">
-                    <span className="mt-1 inline-block h-1 w-1 shrink-0 rounded-full bg-amber-500" />
+                  <li key={i} className="flex items-start gap-2 text-xs leading-5 text-[color:var(--acn-ink-2)]">
+                    <AlertTriangle size={12} className="mt-1 shrink-0 text-[color:var(--acn-warn)]" aria-hidden="true" />
                     {s}
                   </li>
                 ))}
@@ -494,18 +501,22 @@ function CandidateCard({
             </div>
           )}
         </div>
-      </div>
+      )}
 
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-neutral-100 bg-neutral-50/70 px-5 py-3 text-xs text-neutral-600">
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-1.5 w-1.5 rounded-full bg-[color:var(--acn-purple)]" />
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-[color:var(--acn-line)] bg-[color:var(--acn-bg)] px-5 py-3 text-xs text-[color:var(--acn-ink-2)]">
+        <span className="inline-flex items-center gap-1.5 font-medium">
+          <span
+            className={`h-1.5 w-1.5 rounded-full ${
+              candidate.weeksOut != null && candidate.weeksOut <= 0
+                ? "bg-[color:var(--acn-success)]"
+                : "bg-[color:var(--acn-warn)]"
+            }`}
+            aria-hidden="true"
+          />
           {candidate.availability}
         </span>
         {candidate.firstStaffable && (
-          <>
-            <span className="text-neutral-300">·</span>
-            <span>First staffable {candidate.firstStaffable}</span>
-          </>
+          <span className="text-[color:var(--acn-muted)]">First staffable {candidate.firstStaffable}</span>
         )}
         <div className="ml-auto flex items-center gap-2">
           {candidate.email ? (
@@ -513,37 +524,25 @@ function CandidateCard({
               href={`mailto:${candidate.email}?subject=${encodeURIComponent(
                 `Bench availability — ${candidate.name}`,
               )}`}
-              className="inline-flex items-center gap-1.5 rounded-full bg-black px-3 py-1.5 text-xs font-medium text-white shadow-sm transition hover:bg-[color:var(--acn-purple)]"
+              className="acn-btn acn-btn-dark acn-btn-sm"
             >
-              <MailIcon />
+              <Mail size={13} aria-hidden="true" />
               Contact
             </a>
           ) : (
-            <span
-              className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-full border border-dashed border-neutral-200 px-3 py-1.5 text-xs text-neutral-400"
-              title="No email address on record"
-            >
-              <MailIcon />
+            <span className="acn-btn acn-btn-sm cursor-not-allowed border-dashed border-[color:var(--acn-line-strong)] text-[color:var(--acn-faint)]" title="No email address on record">
+              <Mail size={13} aria-hidden="true" />
               Contact
             </span>
           )}
           {candidate.workdayUrl ? (
-            <a
-              href={candidate.workdayUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-3 py-1.5 text-xs font-medium text-black shadow-sm transition hover:border-[color:var(--acn-purple)] hover:text-[color:var(--acn-purple)]"
-            >
+            <a href={candidate.workdayUrl} target="_blank" rel="noreferrer" className="acn-btn acn-btn-secondary acn-btn-sm">
               Workday
-              <span aria-hidden="true">↗</span>
+              <ExternalLink size={12} aria-hidden="true" />
             </a>
           ) : (
-            <span
-              className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-full border border-dashed border-neutral-200 px-3 py-1.5 text-xs text-neutral-400"
-              title="No Workday link on record"
-            >
+            <span className="acn-btn acn-btn-sm cursor-not-allowed border-dashed border-[color:var(--acn-line-strong)] text-[color:var(--acn-faint)]" title="No Workday link on record">
               Workday
-              <span aria-hidden="true">↗</span>
             </span>
           )}
         </div>
@@ -578,27 +577,20 @@ function FileUploadButton({
 
   return (
     <div className="flex items-center gap-2">
-      <button
-        type="button"
-        onClick={handleClick}
-        disabled={disabled}
-        className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-xs font-medium text-neutral-700 shadow-sm transition hover:border-[color:var(--acn-purple)] hover:text-[color:var(--acn-purple)] disabled:cursor-not-allowed disabled:opacity-60"
-      >
+      <button type="button" onClick={handleClick} disabled={disabled} className="acn-btn acn-btn-ghost acn-btn-sm">
         {extracting ? (
           <>
-            <Spinner className="h-3 w-3" label="Extracting" />
+            <Spinner className="h-3.5 w-3.5" label="Extracting" />
             Extracting…
           </>
         ) : (
           <>
-            <PaperclipIcon />
-            {hasFile ? "Replace spec" : "Upload spec"}
+            <Paperclip size={14} aria-hidden="true" />
+            {hasFile ? "Replace spec" : "Attach spec"}
           </>
         )}
       </button>
-      <span className="hidden text-[11px] text-neutral-400 md:inline">
-        PDF, DOCX, TXT — up to 10 MB
-      </span>
+      <span className="hidden text-[11px] text-[color:var(--acn-faint)] md:inline">PDF, DOCX or TXT, up to 10 MB</span>
       <input
         ref={inputRef}
         type="file"
@@ -610,78 +602,34 @@ function FileUploadButton({
   );
 }
 
-function PaperclipIcon() {
-  return (
-    <svg
-      width="12"
-      height="12"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 17.93 8.83l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48" />
-    </svg>
-  );
-}
-
-function FileIcon() {
-  return (
-    <svg
-      width="14"
-      height="14"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="shrink-0 text-[color:var(--acn-purple)]"
-      aria-hidden="true"
-    >
-      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-      <path d="M14 2v6h6" />
-      <path d="M8 13h8M8 17h8M8 9h2" />
-    </svg>
-  );
-}
-
-function MailIcon() {
-  return (
-    <svg
-      width="12"
-      height="12"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <rect x="3" y="5" width="18" height="14" rx="2" />
-      <path d="M3 7l9 6 9-6" />
-    </svg>
-  );
-}
-
+/** Circular 0–100 fit score. */
 function FitScore({ score }: { score: number }) {
+  const r = 22;
+  const c = 2 * Math.PI * r;
+  const tone = score >= 80 ? "var(--acn-purple)" : score >= 60 ? "var(--acn-purple-700)" : "var(--acn-neutral)";
   return (
-    <div className="flex flex-col items-end">
-      <div className="flex items-baseline gap-1">
-        <span className="text-2xl font-semibold tabular-nums text-black">{score}</span>
-        <span className="text-xs text-neutral-500">/ 100</span>
+    <div className="flex shrink-0 flex-col items-center" aria-label={`Fit score ${score} out of 100`}>
+      <div className="relative h-14 w-14">
+        <svg viewBox="0 0 56 56" className="h-full w-full -rotate-90" aria-hidden="true">
+          <circle cx="28" cy="28" r={r} fill="none" stroke="var(--acn-bg-2)" strokeWidth="5" />
+          <circle
+            cx="28"
+            cy="28"
+            r={r}
+            fill="none"
+            stroke={tone}
+            strokeWidth="5"
+            strokeLinecap="round"
+            strokeDasharray={c}
+            strokeDashoffset={c * (1 - score / 100)}
+            className="transition-[stroke-dashoffset] duration-700"
+          />
+        </svg>
+        <span className="absolute inset-0 flex items-center justify-center text-base font-semibold tabular-nums text-[color:var(--acn-ink)]">
+          {score}
+        </span>
       </div>
-      <div className="mt-1 h-1 w-24 overflow-hidden rounded-full bg-neutral-100">
-        <div
-          className="h-full bg-[color:var(--acn-purple)] transition-all duration-500"
-          style={{ width: `${score}%` }}
-        />
-      </div>
-      <p className="mt-0.5 text-[10px] uppercase tracking-wider text-neutral-500">Fit score</p>
+      <span className="mt-1 text-[10px] font-medium uppercase tracking-wider text-[color:var(--acn-muted)]">Fit</span>
     </div>
   );
 }

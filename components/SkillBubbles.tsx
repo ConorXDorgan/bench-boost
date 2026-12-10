@@ -9,12 +9,10 @@ import {
   type SkillLevel,
 } from "@/lib/skills";
 
+/** Compact key for the skill-level colours. */
 export function SkillLegend() {
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-neutral-500">
-      <span className="font-medium uppercase tracking-wider text-neutral-900">
-        Skill level
-      </span>
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[color:var(--acn-muted)]">
       {SKILL_LEVELS.map((lvl) => (
         <span key={lvl} className="inline-flex items-center gap-1.5">
           <span className={`inline-block h-2 w-2 rounded-full ${dotForLevel(lvl)}`} />
@@ -22,7 +20,7 @@ export function SkillLegend() {
         </span>
       ))}
       <span className="inline-flex items-center gap-1.5">
-        <span className="inline-block h-2 w-2 rounded-full bg-[color:var(--acn-line)]" />
+        <span className="inline-block h-2 w-2 rounded-full bg-[color:var(--acn-line-strong)]" />
         Unspecified
       </span>
     </div>
@@ -49,10 +47,11 @@ interface SkillBubblesProps {
   emptyMessage?: string;
 }
 
+/** Skill chips, highest proficiency first, coloured by level. */
 export function SkillBubbles({ raw, emptyMessage = "—" }: SkillBubblesProps) {
   const skills = sortSkillsByLevel(parseSkillString(raw));
   if (skills.length === 0) {
-    return <span className="text-neutral-400">{emptyMessage}</span>;
+    return <span className="text-sm text-[color:var(--acn-faint)]">{emptyMessage}</span>;
   }
   return (
     <ul className="flex flex-wrap gap-1.5">
@@ -62,9 +61,10 @@ export function SkillBubbles({ raw, emptyMessage = "—" }: SkillBubblesProps) {
           <li
             key={`${s.name}-${i}`}
             title={s.level ? `${s.name} — ${s.level}` : s.name}
-            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs ring-1 ring-inset ${cls}`}
+            className={`inline-flex max-w-full items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium ring-1 ring-inset ${cls}`}
           >
-            <span className="truncate max-w-[18rem]">{s.name}</span>
+            <span className="truncate">{s.name}</span>
+            {s.level && <span className="sr-only">({s.level})</span>}
           </li>
         );
       })}

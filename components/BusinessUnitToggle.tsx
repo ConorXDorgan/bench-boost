@@ -44,25 +44,21 @@ export default function BusinessUnitToggle({
   onChange: (next: string) => void;
 }) {
   return (
-    <div
-      role="radiogroup"
-      aria-label="Business unit"
-      className="inline-flex flex-wrap overflow-hidden rounded-full border border-neutral-200 bg-white p-1 text-sm font-medium shadow-sm"
-    >
-      {[ALL, ...businessUnits].map((bu) => (
-        <button
-          key={bu}
-          type="button"
-          role="radio"
-          aria-checked={value === bu}
-          onClick={() => onChange(bu)}
-          className={`rounded-full px-4 py-1.5 transition ${
-            value === bu ? "bg-black text-white" : "text-neutral-700 hover:text-black"
-          }`}
-        >
-          {bu === ALL ? "All business units" : bu}
-        </button>
-      ))}
+    <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+      <div role="radiogroup" aria-label="Business unit" className="acn-segment">
+        {[ALL, ...businessUnits].map((bu) => (
+          <button
+            key={bu}
+            type="button"
+            role="radio"
+            aria-checked={value === bu}
+            onClick={() => onChange(bu)}
+            className="acn-segment-item"
+          >
+            {bu === ALL ? "All business units" : bu}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
