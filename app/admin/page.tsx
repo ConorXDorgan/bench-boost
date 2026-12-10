@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import { getAdminSession } from "@/lib/auth";
 import { getViewerAccess } from "@/lib/viewerAccess";
 import ViewerPasswordForm from "@/components/ViewerPasswordForm";
+import BacklogPanel from "@/components/BacklogPanel";
+import { getBacklogStore } from "@/lib/backlog/stores";
 
 export default async function AdminPage() {
   if (!(await getAdminSession())) redirect("/");
@@ -22,6 +24,18 @@ export default async function AdminPage() {
             updatedBy: access?.updatedBy ?? null,
           }}
         />
+
+        {getBacklogStore() ? (
+          <BacklogPanel />
+        ) : (
+          <section id="backlog" className="mt-8 rounded-xl border border-dashed border-neutral-300 p-6 text-sm text-neutral-600">
+            <h2 className="text-base font-semibold text-black">Feedback backlog</h2>
+            <p className="mt-1">
+              Not set up. Set <code>BACKLOG_GITHUB_TOKEN</code> and <code>BACKLOG_REPO</code> in the App
+              Service settings to turn on Shift+F12 feedback.
+            </p>
+          </section>
+        )}
       </main>
     </div>
   );

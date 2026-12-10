@@ -42,3 +42,6 @@ next-env.d.ts
 
 # Prisma generated client
 /lib/generated/
+
+# Feedback backlog written by the local store in development; real items live on the backlog branch
+/backlog/

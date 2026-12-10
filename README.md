@@ -47,6 +47,18 @@ There is no self-service signup. Every `User` account is an admin: admins can up
 
 Viewers sign in with a shared password set on `/admin` and can only see the bench and skills pages. Changing or disabling the password signs out existing viewers within about 30 seconds. Viewer access is off until an admin sets a password.
 
+## Feedback backlog
+
+Admins press **Shift+F12** (or the Feedback button in the nav) on any page, choose the whole page or pick elements, and write a note. The note, the picked elements' selectors and text, the page context and a screenshot are saved as `backlog/items/FB-<n>.json` and `backlog/shots/FB-<n>.jpg` on the **`backlog` branch** of this repo, one commit per change through the GitHub API. That branch is an orphan and never deploys. Admins manage items on `/admin`; `backlog/index.html` on the branch is a generated overview.
+
+| Variable | Purpose |
+| --- | --- |
+| `BACKLOG_GITHUB_TOKEN` | Fine-grained token for this repo only, with **Contents: read and write** |
+| `BACKLOG_REPO` | `owner/name`, e.g. `ConorXDorgan/bench-boost` |
+| `BACKLOG_BRANCH`, `BACKLOG_DIR` | Optional; default `backlog` and `backlog` |
+
+Without a token and repo the feature is off in production; in development it writes to a git-ignored local `./backlog` folder. The `/backlog` Claude Code command (`.claude/commands/backlog.md`) fixes open items, opens one PR to `main` for review, and marks the items done on the backlog branch. `npm run backlog:render -- <folder>` rebuilds the overview page.
+
 ## Layout
 
 ```

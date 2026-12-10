@@ -118,7 +118,7 @@ describe("proxy", () => {
     expect(res.status).toBe(200);
   });
 
-  it.each(["/ai", "/admin", "/api/ai/staff", "/api/upload", "/api/admin/viewer-password", "/api/notes"])(
+  it.each(["/ai", "/admin", "/api/ai/staff", "/api/upload", "/api/admin/viewer-password", "/api/notes", "/api/backlog", "/api/backlog/FB-1/shot"])(
     "blocks viewers from %s",
     async (path) => {
       const res = await proxy(proxyReq(path, await viewerToken()));

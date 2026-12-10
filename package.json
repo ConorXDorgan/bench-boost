@@ -9,7 +9,8 @@
     "lint": "eslint",
     "test": "vitest run",
     "test:watch": "vitest",
-    "seed": "tsx scripts/seed.ts"
+    "seed": "tsx scripts/seed.ts",
+    "backlog:render": "tsx scripts/backlog-render.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.9.1",
@@ -17,6 +18,7 @@
     "@tanstack/react-table": "^8.21.3",
     "bcryptjs": "^3.0.3",
     "exceljs": "^4.4.0",
+    "html2canvas-pro": "^2.6.6",
     "jose": "^6.2.4",
     "mammoth": "^1.12.0",
     "next": "16.2.5",

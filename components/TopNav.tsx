@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import Spinner from "@/components/Spinner";
+import { OPEN_FEEDBACK_EVENT } from "@/components/FeedbackCapture";
 
 const NAV_ITEMS = [
   { href: "/", label: "Bench", match: (p: string) => p === "/", adminOnly: false, keepsBu: true },
@@ -15,9 +16,11 @@ const NAV_ITEMS = [
 export default function TopNav({
   userName,
   isAdmin,
+  feedbackEnabled,
 }: {
   userName?: string;
   isAdmin: boolean;
+  feedbackEnabled: boolean;
 }) {
   const pathname = usePathname() ?? "/";
   const bu = useSearchParams().get("bu");
@@ -78,6 +81,18 @@ export default function TopNav({
         <div className="flex items-center gap-3">
           {userName && (
             <span className="hidden text-xs text-white/50 sm:inline">{userName}</span>
+          )}
+          {feedbackEnabled && (
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new Event(OPEN_FEEDBACK_EVENT))}
+              className="inline-flex items-center gap-1.5 text-sm text-white/50 transition-colors hover:text-white"
+            >
+              Feedback
+              <kbd className="hidden rounded border border-white/20 px-1 font-sans text-[10px] text-white/50 sm:inline">
+                Shift+F12
+              </kbd>
+            </button>
           )}
           {signOutError && (
             <span role="alert" className="text-xs text-rose-300">

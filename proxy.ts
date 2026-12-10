@@ -3,7 +3,7 @@ import { COOKIE_NAME, readToken } from "@/lib/authToken";
 import { getViewerAccessState } from "@/lib/viewerAccess";
 
 const PUBLIC_PATHS = ["/auth/", "/api/auth/"];
-const ADMIN_ONLY = ["/ai", "/admin", "/api/ai", "/api/admin", "/api/upload", "/api/notes"];
+const ADMIN_ONLY = ["/ai", "/admin", "/api/ai", "/api/admin", "/api/upload", "/api/notes", "/api/backlog"];
 
 function matches(pathname: string, prefix: string) {
   return pathname === prefix || pathname.startsWith(prefix + "/");

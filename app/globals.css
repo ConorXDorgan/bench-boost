@@ -384,3 +384,17 @@ body {
     transition-duration: 0.001ms !important;
   }
 }
+
+/* Feedback capture (components/FeedbackCapture.tsx) */
+body.fb-picking * {
+  cursor: crosshair !important;
+}
+body.fb-picking .fb-bar,
+body.fb-picking .fb-bar * {
+  cursor: pointer !important;
+}
+/* The overlay is portalled into an open modal dialog (everything else is inert);
+   a transform would make the dialog the containing block for its fixed boxes. */
+.acn-dialog[open]:has(#fb-root) {
+  transform: none;
+}
