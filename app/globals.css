@@ -37,6 +37,14 @@
   --acn-warn-ink: #8a5300;
   --acn-neutral: #8c8c95;
   --acn-neutral-50: #ededf0;
+
+  /* Insights charts only: slightly darker bucket hues so bars read on white. */
+  --chart-available: #00a08e;
+  --chart-coming: #e08a00;
+  --chart-not-available: #c4c4ce;
+  --chart-accent: #7a1fd1;
+  --chart-accent-soft: #d9c4f2;
+  --chart-band: #fff7ea;
   --acn-danger: #e11d48;
   --acn-danger-50: #fff1f3;
   --acn-danger-ink: #be123c;

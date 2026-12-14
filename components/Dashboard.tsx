@@ -38,18 +38,23 @@ import StatusPill from "@/components/StatusPill";
 import LevelPill from "@/components/LevelPill";
 import EmptyState from "@/components/EmptyState";
 
-const Charts = dynamic(() => import("@/components/Charts"), {
+const InsightsCharts = dynamic(() => import("@/components/InsightsCharts"), {
   ssr: false,
   loading: () => <ChartsSkeleton />,
 });
 
 function ChartsSkeleton() {
   return (
-    <div aria-hidden="true" className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-      <div className="acn-skeleton h-[330px] rounded-xl lg:col-span-2" />
-      {[0, 1].map((i) => (
-        <div key={i} className="acn-skeleton h-[300px] rounded-xl" />
-      ))}
+    <div aria-hidden="true" className="flex flex-col gap-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="acn-skeleton h-[124px] rounded-[14px]" />
+        ))}
+      </div>
+      <div className="grid gap-4 lg:grid-cols-3">
+        <div className="acn-skeleton h-[340px] rounded-[14px] lg:col-span-2" />
+        <div className="acn-skeleton h-[340px] rounded-[14px]" />
+      </div>
     </div>
   );
 }
@@ -519,7 +524,11 @@ export default function Dashboard({ snapshot, isAdmin, latestNotes }: Props) {
 
         {showCharts && (
           <section id="bench-insights" aria-label="Insights" className="mt-3">
-            <Charts resources={resources} />
+            <InsightsCharts
+              resources={resources}
+              allResources={snapshot.resources}
+              snapshotDate={snapshot.snapshotDate}
+            />
           </section>
         )}
 
