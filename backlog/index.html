@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="backlog-digest" content="1c366f901c1acdd9">
+<title>Bench Tool feedback backlog</title>
+<style>
+body{margin:0;font:14px/1.5 system-ui,sans-serif;background:#0b1220;color:#dbe4f3}
+main{max-width:1000px;margin:0 auto;padding:24px 16px}
+h1{font-size:20px;margin:0 0 4px}
+.sub{color:#8fa1bf;margin:0 0 16px}
+.controls{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+select{background:#16213a;color:#dbe4f3;border:1px solid #2a3a5e;border-radius:6px;padding:4px 8px}
+.card{display:grid;grid-template-columns:200px 1fr;gap:16px;background:#111a2e;border:1px solid #22314f;border-radius:10px;padding:12px;margin-bottom:12px}
+.shot img{width:100%;border-radius:6px;display:block}
+.noshot{height:100px;display:grid;place-items:center;border:1px dashed #2a3a5e;border-radius:6px;color:#6f81a3;font-size:12px}
+.meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:#8fa1bf;font-size:12px;margin:0 0 6px}
+.chip{background:#1d2a47;border-radius:999px;padding:1px 8px;color:#dbe4f3}
+.chip.open{background:#3b2a07;color:#ffcf70}
+.chip.done{background:#0f3324;color:#6be3a8}
+.note{white-space:pre-wrap;margin:0 0 6px}
+.res{color:#6be3a8;margin:0 0 6px}
+.targets{margin:0;padding-left:18px;color:#8fa1bf;font-size:12px}
+code{color:#c5d3ff}
+@media (max-width:640px){.card{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<h1>Bench Tool feedback backlog</h1>
+<p class="sub">1 open of 1 · <a href="https://github.com/ConorXDorgan/bench-boost/tree/backlog/backlog" style="color:#8fb4ff">https://github.com/ConorXDorgan/bench-boost/tree/backlog/backlog</a></p>
+<div class="controls">
+<label>Show <select id="show"><option value="open">Open</option><option value="done">Done</option><option value="all">All</option></select></label>
+<label>Sort <select id="sort"><option value="rank">Backlog order</option><option value="new">Newest first</option><option value="old">Oldest first</option></select></label>
+</div>
+<div id="list">
+<article class="card" data-status="open" data-rank="1" data-created="2026-12-14T12:11:47Z">
+  <div class="shot"><a href="shots/FB-1.jpg"><img src="shots/FB-1.jpg" alt="Screenshot for FB-1" loading="lazy"></a></div>
+  <div class="body">
+    <p class="meta"><span class="chip">FB-1</span><span class="chip open">Open</span><span>Elements</span><span>/ai</span><span>2026-12-14T12:11:47Z</span></p>
+    <p class="note">when you are typing in the box the find canditates button overflows and doesnt look right</p>
+    
+    <ul class="targets"><li><code>div.acn-route-in:nth-of-type(3) &gt; div &gt; main &gt; div</code> - AI staffing assistant Who do you need to staff? Who do you need to staff? Describe the role, client and must-have skills. The assistant reads the current bench and ranks the best fits by skills, availability and level. Staffing brief Attach spec PDF, DOCX or TXT, up to 10 MB ⌘/Ctrl + Enter Find cand</li></ul>
+  </div>
+</article>
+</div>
+</main>
+<script>
+const list=document.getElementById('list'),show=document.getElementById('show'),sort=document.getElementById('sort');
+function apply(){const cards=[...list.querySelectorAll('.card')];cards.forEach(c=>c.hidden=show.value!=='all'&&c.dataset.status!==show.value);
+cards.sort((a,b)=>sort.value==='rank'?a.dataset.rank-b.dataset.rank:(sort.value==='new'?-1:1)*a.dataset.created.localeCompare(b.dataset.created)).forEach(c=>list.appendChild(c));}
+show.onchange=sort.onchange=apply;apply();
+</script>
+</body>
+</html>

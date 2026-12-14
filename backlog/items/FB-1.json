@@ -1,0 +1,35 @@
+{
+  "number": 1,
+  "status": "open",
+  "rank": 1,
+  "note": "when you are typing in the box the find canditates button overflows and doesnt look right",
+  "scope": "elements",
+  "targets": [
+    {
+      "selector": "div.acn-route-in:nth-of-type(3) > div > main > div",
+      "tag": "div",
+      "text": "AI staffing assistant Who do you need to staff? Who do you need to staff? Describe the role, client and must-have skills. The assistant reads the current bench and ranks the best fits by skills, availability and level. Staffing brief Attach spec PDF, DOCX or TXT, up to 10 MB ⌘/Ctrl + Enter Find cand",
+      "label": "",
+      "rect": {
+        "x": 596,
+        "y": 304,
+        "w": 720,
+        "h": 397
+      }
+    }
+  ],
+  "context": {
+    "view": "/ai",
+    "url": "/ai",
+    "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+    "viewport": {
+      "w": 1912,
+      "h": 948,
+      "dpr": 1
+    }
+  },
+  "shot": "shots/FB-1.jpg",
+  "created_at": "2026-12-14T12:11:47Z",
+  "updated_at": "2026-12-14T12:11:47Z",
+  "resolution": ""
+}
