@@ -87,8 +87,6 @@ describe("snapshotLoader", () => {
     for (const key of [
       "email",
       "currentClient",
-      "currentProjectStart",
-      "rollOffConfirmed",
       "currentComments",
       "specializationsEarned",
       "specializationsBuilding",
@@ -101,6 +99,8 @@ describe("snapshotLoader", () => {
       expect(r).not.toHaveProperty(key);
     }
     expect(r.skills).toBe("TypeScript (Expert)");
+    expect(r).toHaveProperty("currentProjectStart");
+    expect(r).toHaveProperty("rollOffConfirmed");
   });
 
   it("serves detail by id and the full DTO for server-side consumers", async () => {

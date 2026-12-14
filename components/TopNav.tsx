@@ -11,6 +11,7 @@ import { OPEN_FEEDBACK_EVENT } from "@/components/FeedbackCapture";
 const NAV_ITEMS = [
   { href: "/", label: "Bench", match: (p: string) => p === "/", adminOnly: false, keepsBu: true },
   { href: "/skills", label: "Skills", match: (p: string) => p.startsWith("/skills"), adminOnly: false, keepsBu: true },
+  { href: "/lookahead", label: "Look-ahead", match: (p: string) => p.startsWith("/lookahead"), adminOnly: false, keepsBu: true },
   { href: "/ai", label: "AI Assistant", match: (p: string) => p.startsWith("/ai"), adminOnly: true, keepsBu: false },
   { href: "/admin", label: "Admin", match: (p: string) => p.startsWith("/admin"), adminOnly: true, keepsBu: false },
 ] as const;
