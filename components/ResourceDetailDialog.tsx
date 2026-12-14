@@ -207,17 +207,9 @@ function DialogContent({
             <dl className="rounded-xl bg-[color:var(--acn-bg)] px-3.5 py-1 ring-1 ring-inset ring-[color:var(--acn-line)]">
               <KV label="Client" value={detail?.currentClient} loading={!detail && !failed} />
               <KV label="Project" value={resource.currentProject} />
-              <KV
-                label="Start"
-                value={detail ? fmtDate(detail.currentProjectStart) : null}
-                loading={!detail && !failed}
-              />
+              <KV label="Start" value={fmtDate(resource.currentProjectStart)} />
               <KV label="End" value={fmtDate(resource.currentProjectEnd)} />
-              <KV
-                label="Roll-off confirmed"
-                value={detail?.rollOffConfirmed}
-                loading={!detail && !failed}
-              />
+              <KV label="Roll-off confirmed" value={resource.rollOffConfirmed} />
             </dl>
             {detail?.currentComments && (
               <p className="mt-3 whitespace-pre-line rounded-lg border-l-2 border-[color:var(--acn-purple)] bg-[color:var(--acn-purple-50)]/60 px-3 py-2 text-xs leading-5 text-[color:var(--acn-ink-2)]">

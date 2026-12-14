@@ -70,15 +70,15 @@ async function loadCache(): Promise<CachedSnapshot | null> {
       staffableStatus: r.staffableStatus,
       firstStaffableCategory: r.firstStaffableCategory,
       currentProject: r.currentProject,
+      currentProjectStart: dateToIso(r.currentProjectStart),
       currentProjectEnd: dateToIso(r.currentProjectEnd),
+      rollOffConfirmed: r.rollOffConfirmed,
       skills: r.skills,
     };
     const detail: ResourceDetailDto = {
       id: r.id,
       email: r.email,
       currentClient: r.currentClient,
-      currentProjectStart: dateToIso(r.currentProjectStart),
-      rollOffConfirmed: r.rollOffConfirmed,
       currentComments: r.currentComments,
       specializationsEarned: r.specializationsEarned,
       specializationsBuilding: r.specializationsBuilding,

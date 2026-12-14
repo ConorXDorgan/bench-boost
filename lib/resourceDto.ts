@@ -18,7 +18,9 @@ export interface ResourceListDto {
   staffableStatus: string | null;
   firstStaffableCategory: string | null;
   currentProject: string | null;
+  currentProjectStart: string | null;
   currentProjectEnd: string | null;
+  rollOffConfirmed: string | null;
   skills: string | null;
 }
 
@@ -26,8 +28,6 @@ export interface ResourceDetailDto {
   id: string;
   email: string | null;
   currentClient: string | null;
-  currentProjectStart: string | null;
-  rollOffConfirmed: string | null;
   currentComments: string | null;
   specializationsEarned: string | null;
   specializationsBuilding: string | null;

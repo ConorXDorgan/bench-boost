@@ -46,7 +46,8 @@ const Charts = dynamic(() => import("@/components/Charts"), {
 function ChartsSkeleton() {
   return (
     <div aria-hidden="true" className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-      {[0, 1, 2, 3].map((i) => (
+      <div className="acn-skeleton h-[330px] rounded-xl lg:col-span-2" />
+      {[0, 1].map((i) => (
         <div key={i} className="acn-skeleton h-[300px] rounded-xl" />
       ))}
     </div>
